@@ -1,0 +1,661 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>VL.Blendz Booking</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Anton&family=DM+Sans:opsz,wght@9..40,400;9..40,500;9..40,700&display=swap" rel="stylesheet">
+<style>
+/* VOICE everyday: a friendly neighbourhood barber, confident and clean
+   IDEA the barbershop itself: a striped pole, a chalk price board, a paper appointment ticket
+   PICTURE the booking board is the picture: days, a wall of time slots, and a torn ticket that fills as you choose
+   COLOUR deep shop blue ground band, white paper, pole red accent; night = same shop after close
+   TYPE Anton (sign-painter display) + DM Sans
+   LAYOUT laptop: slim hero band with the pole, then board (left) + ticket (right, sticky); phone: title, pole strip, steps, ticket last */
+:root{color-scheme:light dark;
+--bg:light-dark(#ffffff,#0b1322);
+--ink:light-dark(#111a2b,#eef2f8);
+--mute:light-dark(#5a6475,#9aa6ba);
+--shop:light-dark(#12305c,#0f203d);
+--shop2:light-dark(#1a3f74,#16294b);
+--red:#d8262d;
+--line:light-dark(#dfe3ea,#24314a);
+--card:light-dark(#f4f6f9,#121d31);
+--paper:light-dark(#fffdf8,#18243a);
+--ok:light-dark(#127a4a,#4fd39a)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+[hidden]{display:none!important}
+html{scroll-padding-top:20px}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 "DM Sans",system-ui,sans-serif;overflow-x:clip}
+.band{padding-block:clamp(28px,4vw,56px);padding-left:max(5vw,16px);padding-right:max(5vw,16px)}
+.wrap{max-width:1180px;margin:0 auto}
+h1,h2,.disp{font-family:Anton,Impact,"Arial Narrow",sans-serif;font-weight:400;letter-spacing:.005em;line-height:1.05;margin:0}
+nav{background:var(--shop);color:#fff;padding:14px max(5vw,16px)}
+nav .wrap{display:flex;flex-wrap:wrap;gap:8px 24px;align-items:center;justify-content:space-between}
+.brand{font-family:Anton,Impact,sans-serif;font-size:24px;display:flex;align-items:center;gap:10px}
+.brand svg{width:14px;height:30px}
+nav a{color:#fff;text-decoration:none;opacity:.85;font-weight:500}
+nav a:hover{opacity:1;text-decoration:underline}
+nav .links{display:flex;gap:20px;flex-wrap:wrap;align-items:center}
+nav .cta{opacity:1;background:#fff;color:var(--shop);font-weight:700;padding:0 16px;min-height:40px;border-radius:999px;display:inline-flex;align-items:center;text-decoration:none}
+nav .cta:hover{text-decoration:none;filter:brightness(.94)}
+.hero{background:var(--shop);color:#fff;padding-top:8px;position:relative;overflow:hidden}
+.hero .wrap{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:32px;align-items:end}
+.hero h1{font-size:clamp(40px,6vw,64px);text-wrap:balance}
+.hero p{margin:12px 0 0;font-size:17px;max-width:46ch;color:#d9e3f2}
+.hours{display:flex;flex-wrap:wrap;gap:10px;margin-top:22px}
+.hours span{background:rgba(255,255,255,.1);border:1px solid rgba(255,255,255,.22);border-radius:999px;padding:8px 16px;font-weight:500;white-space:nowrap}
+.hours b{color:#ffb9bb;font-weight:700}
+.pole{width:92px;height:230px;margin-bottom:-4px}
+.stripes{animation:spin 2.4s linear infinite}
+@keyframes spin{to{transform:translateY(-56px)}}
+@media(prefers-reduced-motion:reduce){.stripes{animation:none}}
+.wave{display:block;width:100%;height:28px;background:var(--shop)}
+.wave path{fill:var(--bg)}
+main .wrap{display:grid;grid-template-columns:minmax(0,1fr) 360px;gap:36px;align-items:start}
+.step{margin-bottom:34px}
+.step h2{font-size:28px;display:flex;align-items:center;gap:12px;margin-bottom:14px}
+.num{display:inline-grid;place-items:center;width:34px;height:34px;border-radius:50%;background:var(--red);color:#fff;font:700 16px "DM Sans",sans-serif;flex:none}
+.svc{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,210px),1fr));gap:12px}
+.opt{font:inherit;color:inherit;text-align:left;background:var(--card);border:2px solid transparent;border-radius:14px;padding:14px 16px;cursor:pointer;min-height:44px;transition:border-color .15s,transform .15s}
+.opt:hover{border-color:var(--line)}
+.opt:focus-visible,.slot:focus-visible,.btn:focus-visible,input:focus-visible,textarea:focus-visible{outline:3px solid var(--red);outline-offset:2px}
+.opt[aria-pressed=true]{border-color:var(--red);background:color-mix(in srgb,var(--red) 8%,var(--card))}
+.opt .t{font-weight:700;display:flex;justify-content:space-between;gap:10px}
+.opt .t span{white-space:nowrap}
+.opt .d{color:var(--mute);font-size:14px;margin-top:2px}
+.days{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px}
+.day .n{font-size:30px}
+.day{text-align:center;padding:12px 6px}
+.day .w{font-size:14px;color:var(--mute);font-weight:500}
+.day .n{font-family:Anton,Impact,sans-serif;font-size:34px;line-height:1.1}
+.day .m{font-size:14px}
+.day .f{font-size:13px;color:var(--ok);font-weight:700;margin-top:2px}
+.day .f.none{color:var(--mute)}
+.slots{display:grid;grid-template-columns:repeat(auto-fill,minmax(86px,1fr));gap:8px}
+.slot{font:700 16px "DM Sans",sans-serif;color:inherit;background:var(--bg);border:1.5px solid var(--line);border-radius:10px;min-height:46px;cursor:pointer;font-variant-numeric:tabular-nums;white-space:nowrap}
+.slot:hover:not(:disabled){border-color:var(--ink)}
+.slot[aria-pressed=true]{background:var(--red);border-color:var(--red);color:#fff}
+.slot:disabled{cursor:not-allowed;color:var(--mute);background:var(--card);border-color:transparent;text-decoration:line-through;opacity:.7}
+.legend{display:flex;flex-wrap:wrap;gap:16px;margin-top:10px;color:var(--mute);font-size:14px}
+.legend i{display:inline-block;width:12px;height:12px;border-radius:3px;margin-right:6px;vertical-align:-1px}
+.hint{color:var(--mute);font-size:15px;margin:0 0 12px}
+.fields{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px}
+.fields .full{grid-column:1/-1}
+label{display:block;font-weight:500;margin-bottom:6px;font-size:15px}
+input,textarea{width:100%;font:16px "DM Sans",sans-serif;color:var(--ink);background:var(--bg);border:1.5px solid var(--line);border-radius:10px;padding:12px 14px;min-height:46px}
+textarea{resize:vertical;min-height:80px}
+.ticket{position:sticky;top:20px;background:var(--paper);border-radius:16px;box-shadow:0 1px 0 var(--line),0 10px 30px -18px rgba(10,20,40,.45);border:1px solid var(--line);overflow:hidden}
+.ticket .top{background:var(--shop);color:#fff;padding:18px 22px;display:flex;justify-content:space-between;align-items:center;gap:12px}
+.ticket .top .disp{font-size:24px}
+.ticket .top svg{width:12px;height:28px;flex:none}
+.pop{display:flex;gap:14px;align-items:center;margin:4px 22px 6px;padding:12px 14px;border-radius:14px;background:linear-gradient(135deg,#eef6ff,#ffffff);color:#111a2b;border:2px solid #cfe2f5;animation:pop .45s cubic-bezier(.2,1.6,.4,1)}
+.pop svg{width:44px;height:88px;flex:none;animation:wob 2.4s ease-in-out .5s infinite}
+.pop b{display:block;font-family:Anton,Impact,sans-serif;font-weight:400;font-size:20px;line-height:1.1}
+.pop span{font-size:14px}
+.chk.first{background:color-mix(in srgb,#9fc7ee 22%,var(--card));padding:10px 12px;border-radius:10px}
+@keyframes pop{0%{transform:scale(.6);opacity:0}100%{transform:scale(1);opacity:1}}
+@keyframes wob{0%,100%{transform:rotate(-4deg)}50%{transform:rotate(4deg)}}
+@media(prefers-reduced-motion:reduce){.pop,.pop svg{animation:none}}
+.ticket dl{margin:0;padding:18px 22px 6px}
+.ticket .row{display:flex;justify-content:space-between;gap:12px;padding:9px 0;border-bottom:1px dashed var(--line)}
+.ticket dt{color:var(--mute)}
+.ticket dd{margin:0;font-weight:700;text-align:right;overflow-wrap:anywhere}
+.ticket dd.empty{color:var(--mute);font-weight:400}
+.tear{height:18px;background:radial-gradient(circle at 9px 0,var(--bg) 8px,transparent 9px) 0 0/18px 18px repeat-x;margin-top:6px}
+.ticket .foot{padding:4px 22px 22px}
+.total{display:flex;justify-content:space-between;align-items:baseline;margin:6px 0 16px}
+.total .disp{font-size:36px}
+.btn{font:700 17px "DM Sans",sans-serif;width:100%;min-height:52px;border:0;border-radius:12px;background:var(--red);color:#fff;cursor:pointer;transition:transform .1s,filter .15s}
+.btn:hover:not(:disabled){filter:brightness(1.08)}
+.btn:active:not(:disabled){transform:translateY(1px)}
+.btn:disabled{background:var(--line);color:var(--mute);cursor:not-allowed}
+.btn.ghost{background:transparent;color:var(--ink);border:1.5px solid var(--line);margin-top:10px}
+.msg{font-size:14px;color:var(--mute);margin:10px 0 0;min-height:1.2em}
+.msg.err{color:var(--red)}
+.done{text-align:center;padding:26px 22px}
+.done .tick{width:64px;height:64px;margin:0 auto 10px;border-radius:50%;background:var(--ok);display:grid;place-items:center}
+.done h3{font-family:Anton,Impact,sans-serif;font-weight:400;font-size:30px;margin:0 0 4px}
+.notice{background:var(--card);border-radius:12px;padding:12px 16px;font-size:14px;color:var(--mute);margin-bottom:26px}
+.notice[hidden]{display:none}
+.owner{background:var(--card)}
+.owner h2{font-size:34px;margin-bottom:6px}
+.blist{display:grid;gap:10px;margin-top:16px}
+.bk{display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:16px;align-items:center;background:var(--bg);border-radius:12px;padding:14px 18px;border:1px solid var(--line)}
+.bk .when{font-family:Anton,Impact,sans-serif;font-size:22px;white-space:nowrap}
+.bk .who{font-weight:700}
+.bk .sub{color:var(--mute);font-size:14px}
+.bk a{color:inherit;white-space:nowrap}
+.msgc{background:var(--bg);border:1px solid var(--line);border-radius:12px;padding:14px 18px;display:grid;gap:10px}
+.msgc.sent{opacity:.55}
+.msgc .hd{display:flex;flex-wrap:wrap;justify-content:space-between;gap:6px 14px;align-items:baseline}
+.msgc .hd b{font-size:17px}
+.tag{font-size:13px;font-weight:700;padding:3px 10px;border-radius:999px;background:var(--card);white-space:nowrap}
+.tag.due{background:var(--red);color:#fff}
+.tag.pic{background:color-mix(in srgb,#2a5db0 18%,var(--card))}
+.bubble{background:var(--card);border-radius:14px 14px 14px 4px;padding:10px 14px;white-space:pre-wrap}
+.acts{display:flex;flex-wrap:wrap;gap:8px}
+.sbtn{font:600 15px "DM Sans",sans-serif;min-height:44px;padding:0 16px;border-radius:10px;border:1.5px solid var(--line);background:var(--bg);color:var(--ink);cursor:pointer;text-decoration:none;display:inline-flex;align-items:center}
+.sbtn.on{background:var(--ok);border-color:var(--ok);color:#fff}
+.sbtn:focus-visible,select:focus-visible{outline:3px solid var(--red);outline-offset:2px}
+.later{margin-top:16px}.later summary{cursor:pointer;font-weight:700;min-height:44px;display:flex;align-items:center}
+.photo{margin-top:14px;padding:12px 16px;border-radius:12px;background:color-mix(in srgb,#2a5db0 14%,var(--bg));font-weight:500}
+.clog{width:100%;border-collapse:collapse;margin-top:10px;background:var(--bg);border-radius:12px;overflow:hidden}
+.clog th,.clog td{text-align:left;padding:10px 14px;border-bottom:1px solid var(--line)}
+.clog th{font-size:14px;color:var(--mute);font-weight:500}
+.clog td:nth-child(4){font-variant-numeric:tabular-nums}
+.drink{background:color-mix(in srgb,#f5c400 30%,var(--card));color:var(--ink)}
+.agree{display:grid;gap:10px;margin-top:4px}
+.chk{display:flex;gap:12px;align-items:flex-start;font-weight:400;font-size:15px;cursor:pointer;margin:0}
+.chk[hidden]{display:none}
+.chk input{width:22px;height:22px;min-height:0;flex:none;margin:1px 0 0;accent-color:var(--red);padding:0}
+.chk a{color:inherit;font-weight:700}
+.terms{margin-top:16px;border:1px solid var(--line);border-radius:12px;background:var(--card)}
+.terms summary{cursor:pointer;font-weight:700;padding:0 16px;min-height:48px;display:flex;align-items:center}
+.terms .tbody{padding:0 18px 14px;font-size:15px}
+.terms h4{margin:14px 0 4px;font-size:16px}
+.terms ul{margin:0;padding-left:20px}.terms li{margin:3px 0}.terms p{margin:0}
+.finder{display:grid;grid-template-columns:repeat(2,minmax(0,220px));gap:14px;margin:16px 0}
+select{width:100%;font:16px "DM Sans",sans-serif;color:var(--ink);background:var(--bg);border:1.5px solid var(--line);border-radius:10px;padding:0 12px;min-height:46px}
+.promo{background:var(--red);color:#fff;padding:10px max(5vw,16px)}
+.promo .wrap{display:flex;flex-wrap:wrap;gap:8px 20px;align-items:center;justify-content:space-between}
+.promo p{margin:0;font-weight:500}
+.soc{display:flex;flex-wrap:wrap;gap:8px 16px}
+.promo .soc a{color:#fff;font-weight:700;display:inline-flex;align-items:center;gap:6px;min-height:36px;padding:0 14px;border-radius:999px;background:rgba(0,0,0,.18);text-decoration:none}
+.promo .soc a:hover{background:rgba(0,0,0,.3)}
+.promo svg{width:18px;height:18px}
+footer a{color:#fff}
+.only{margin:14px 0 0;font-size:15px;color:#d9e3f2;max-width:60ch}
+.only b{color:#fff;background:var(--red);padding:1px 7px;border-radius:5px;margin-right:4px}
+.only a{color:#fff;font-weight:700;white-space:nowrap}
+.hours .xmas{background:#fff;color:var(--red);border-color:#fff;font-weight:700}
+.opt .nm{display:inline-flex;align-items:center;gap:8px;flex-wrap:wrap}
+.lim{font-style:normal;font-size:12px;font-weight:700;letter-spacing:.04em;background:var(--red);color:#fff;padding:2px 8px;border-radius:6px;transform:rotate(-3deg);display:inline-block}
+.opt .dur{font-family:Anton,Impact,sans-serif;font-size:22px;margin-top:4px}
+.gal{padding-top:12px;padding-bottom:20px}
+.ghead{max-width:980px;display:flex;flex-wrap:wrap;gap:14px 24px;align-items:end;justify-content:space-between;margin-bottom:20px}
+.gal h2{font-size:clamp(32px,4vw,44px)}
+.tabs{display:flex;flex-wrap:wrap;gap:8px}
+.tab{font:600 15px "DM Sans",sans-serif;min-height:44px;padding:0 18px;border-radius:999px;border:1.5px solid var(--line);background:transparent;color:var(--ink);cursor:pointer}
+.tab span{opacity:.7;margin-left:4px}
+.tab[aria-selected=true]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+.tab:focus-visible{outline:3px solid var(--red);outline-offset:2px}
+.grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:18px;max-width:980px}
+.grid figure{margin:0;position:relative;border-radius:16px;overflow:hidden;aspect-ratio:4/5;background:var(--shop2);box-shadow:0 14px 30px -18px rgba(10,20,40,.55)}
+.grid img{width:100%;height:100%;object-fit:cover;object-position:center;display:block;transition:transform .4s}
+.grid figure:hover img{transform:scale(1.03)}
+.grid figcaption{position:absolute;left:12px;bottom:12px;background:#fff;color:var(--shop);font-weight:700;padding:6px 12px;border-radius:999px}
+.info{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:28px}
+.info h3{font-family:Anton,Impact,sans-serif;font-weight:400;font-size:24px;margin:0 0 6px}
+.info p{margin:0;color:var(--mute)}
+footer{background:var(--shop);color:#cdd8ea;font-size:14px}
+footer .wrap{display:flex;flex-wrap:wrap;justify-content:space-between;gap:10px}
+@media(max-width:900px){main .wrap{grid-template-columns:minmax(0,1fr)}.ticket{position:static}}
+@media(max-width:600px){.pop{margin-inline:14px}.pole{display:none}.hero .wrap{grid-template-columns:minmax(0,1fr)!important}.hours .xmas{white-space:normal}.grid{grid-template-columns:repeat(3,minmax(0,1fr))!important;gap:8px}.grid figcaption{font-size:13px;left:6px;bottom:6px;padding:4px 8px}.days{grid-template-columns:repeat(4,minmax(0,1fr))!important}.day .n{font-size:24px}#addC{grid-template-columns:minmax(0,1fr)!important}.stack thead{display:none}.stack tr{display:grid;padding-block:8px;border-bottom:1px solid var(--line)}.stack td{display:flex;justify-content:space-between;gap:12px;border:0;padding:4px 14px}.stack td::before{content:attr(data-l);color:var(--mute)}.days{grid-template-columns:repeat(3,minmax(0,1fr))}.grid{grid-template-columns:repeat(2,minmax(0,1fr))}.finder{grid-template-columns:minmax(0,1fr)}.hero .wrap{grid-template-columns:minmax(0,1fr) auto;gap:12px}.pole{width:54px;height:150px}.days{grid-template-columns:repeat(2,minmax(0,1fr))}.fields{grid-template-columns:minmax(0,1fr)}.info{grid-template-columns:minmax(0,1fr);gap:18px}.bk{grid-template-columns:minmax(0,1fr)}nav .tl{display:none}}
+</style>
+</head>
+<body>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs>
+<pattern id="pst" width="14" height="28" patternUnits="userSpaceOnUse" patternTransform="skewY(-30)"><rect width="14" height="28" fill="#fff"/><rect y="0" width="14" height="9" fill="#d8262d"/><rect y="14" width="14" height="5" fill="#2a5db0"/></pattern>
+</defs></svg>
+
+<div class="promo"><div class="wrap"><p><b>NB:</b> these are back-to-biz prices, so the next 3 months are gonna be a lot of freebies and goods. Follow so you don't miss them:</p><div class="soc"><a href="https://www.instagram.com/vl.blendz/"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="5" fill="none" stroke="currentColor" stroke-width="2"/><circle cx="12" cy="12" r="4" fill="none" stroke="currentColor" stroke-width="2"/><circle cx="17.3" cy="6.7" r="1.3" fill="currentColor"/></svg>Instagram</a><a href="https://www.tiktok.com/@vl.blendz"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M14 3v11.5a3.5 3.5 0 1 1-3-3.46V8.1A6.5 6.5 0 1 0 17 14.5V9.3a7 7 0 0 0 4 1.2V7.4A4 4 0 0 1 17 3z" fill="currentColor"/></svg>TikTok</a></div></div></div>
+<nav><div class="wrap">
+  <div class="brand"><svg viewBox="0 0 14 30" aria-hidden="true"><rect x="2" y="3" width="10" height="24" rx="2" fill="url(#pst)"/><rect x="0" y="0" width="14" height="4" rx="2" fill="#c9d3e2"/><rect x="0" y="26" width="14" height="4" rx="2" fill="#c9d3e2"/></svg>VL.Blendz</div>
+  <div class="links"><a class="tl" href="https://www.instagram.com/vl.blendz/">Instagram</a><a class="tl" href="https://www.tiktok.com/@vl.blendz">TikTok</a><a class="cta" href="https://ig.me/m/vl.blendz">Business &amp; collabs</a></div>
+</div></nav>
+
+<header class="pub hero band" style="padding-bottom:0">
+  <div class="wrap">
+    <div style="padding-bottom:clamp(24px,4vw,44px)">
+      <h1>Book your fresh cut</h1>
+      <p>Pick a service, choose a time, and you're in the chair. Booking takes under a minute.</p>
+      <div class="hours"><span><b>Mon–Sat</b> 12:00–16:00</span><span><b>Sun</b> Closed</span><span class="xmas">Christmas special: free fresh-up before the 24th</span></div>
+      <p class="only"><b>ONLY NOW</b> fri-sat is reserved for content cuts, in desperate surgical work send me a message at <a href="sms:+4740853508">+47&nbsp;40853508</a> lol</p>
+    </div>
+    <svg class="pole" viewBox="0 0 92 230" aria-hidden="true">
+      <defs>
+        <clipPath id="tube"><rect x="26" y="34" width="40" height="162" rx="6"/></clipPath>
+        <linearGradient id="glass" x1="0" x2="1"><stop offset="0" stop-color="#000" stop-opacity=".28"/><stop offset=".35" stop-color="#fff" stop-opacity=".35"/><stop offset=".55" stop-color="#fff" stop-opacity="0"/><stop offset="1" stop-color="#000" stop-opacity=".35"/></linearGradient>
+        <linearGradient id="chrome" x1="0" x2="1"><stop offset="0" stop-color="#8a96a8"/><stop offset=".4" stop-color="#f2f5fa"/><stop offset="1" stop-color="#6c788b"/></linearGradient>
+      </defs>
+      <path d="M30 34 Q46 4 62 34Z" fill="url(#chrome)"/>
+      <circle cx="46" cy="12" r="7" fill="url(#chrome)"/>
+      <rect x="20" y="26" width="52" height="10" rx="4" fill="url(#chrome)"/>
+      <g clip-path="url(#tube)"><g class="stripes" id="sg"></g></g>
+      <rect x="26" y="34" width="40" height="162" rx="6" fill="url(#glass)"/>
+      <rect x="20" y="194" width="52" height="10" rx="4" fill="url(#chrome)"/>
+      <path d="M30 204 L62 204 L56 226 L36 226Z" fill="url(#chrome)"/>
+    </svg>
+  </div>
+</header>
+<svg class="pub wave" viewBox="0 0 1200 28" preserveAspectRatio="none" aria-hidden="true"><path d="M0 28 C300 0 900 0 1200 28Z"/></svg>
+
+<section class="pub band gal" id="work">
+  <div class="wrap">
+    <div class="ghead"><div><h2>Recent work</h2><p class="hint" style="margin:4px 0 0">Fresh from the chair. Have a look, then book below.</p></div><div class="tabs" role="tablist" id="tabs"></div></div>
+    <div class="grid" id="grid"></div>
+  </div>
+</section>
+
+<main class="pub band" id="book" style="padding-top:8px">
+  <div class="wrap">
+    <div>
+      <div class="notice" id="notice" hidden></div>
+      <div id="mine"></div>
+
+      <section class="step">
+        <h2><span class="num">1</span>Choose a service</h2>
+        <div class="svc" id="svc"></div>
+      </section>
+
+      <section class="step">
+        <h2><span class="num">2</span>Pick a day</h2>
+        <div class="days" id="days"></div>
+      </section>
+
+      <section class="step">
+        <h2><span class="num">3</span>Pick a time</h2>
+        <p class="hint" id="slotHint">Times shown are start times. Open 12:00–16:00.</p>
+        <div class="slots" id="slots"></div>
+        <div class="legend"><span><i style="background:var(--bg);border:1.5px solid var(--line)"></i>Free</span><span><i style="background:var(--red)"></i>Your pick</span><span><i style="background:var(--card)"></i>Taken</span></div>
+      </section>
+
+      <section class="step">
+        <h2><span class="num">4</span>Your details</h2>
+        <form id="form" class="fields" novalidate>
+          <div><label for="name">Name</label><input id="name" autocomplete="name" placeholder="Jordan Lee" required></div>
+          <div><label for="email">Email (for your confirmation)</label><input id="email" type="email" inputmode="email" autocomplete="email" placeholder="navn@gmail.com" required></div>
+          <div class="full"><label for="note">Anything needed on top? (optional)</label><textarea id="note" placeholder="E.g. mid fade, take 2 cm off the top, keep the curls…"></textarea></div>
+          <div class="full agree">
+            <label class="chk"><input type="checkbox" id="tTerms"><span>I accept the <a href="#terms" id="openTerms">booking terms and privacy notice</a>, including emails about this booking (confirmation and a reminder).</span></label>
+            <label class="chk" id="filmRow" hidden><input type="checkbox" id="tFilm"><span>Content cut: I agree to be filmed and photographed, and that VL.Blendz may post it on Instagram and TikTok. Under 18? A parent agrees on your behalf.</span></label>
+            <label class="chk"><input type="checkbox" id="tFollow"><span>I agree to get follow-up emails from VL.Blendz, including Christmas offers. Every email has an unsubscribe button.</span></label>
+            <label class="chk first"><input type="checkbox" id="tFirst"><span><b>First time at VL.Blendz?</b> Tick this and see what you get.</span></label>
+          </div>
+        </form>
+        <details class="terms" id="terms">
+          <summary>Booking terms and privacy notice</summary>
+          <div class="tbody">
+            <h4>Booking</h4>
+            <ul>
+              <li>Your booking is confirmed when you get the confirmation on this page. You'll also get an email.</li>
+              <li>Pay in the chair after your cut. Prices are the ones shown when you booked.</li>
+              <li>Cancel or move your booking on this page any time before your slot. If you can't make it, please cancel so someone else can have the time.</li>
+              <li>Running late? Your chair is held for 10 minutes. After that the slot may go to someone else.</li>
+              <li>First-visit white Monster: one per person, checked by email address. Every 3rd cut is free.</li>
+              <li>Content cut: limited spots. The free fresh-up must be used before 24 December.</li>
+            </ul>
+            <h4>Filming (content cuts only)</h4>
+            <p>If you book a content cut, you agree to be filmed and photographed during the cut and that VL.Blendz may post it on Instagram and TikTok. If you later want a post taken down, message me and I'll remove it.</p>
+            <h4>Emails</h4>
+            <p>By booking you agree to emails about your booking (confirmation and a reminder the day before) and to follow-up emails from VL.Blendz, including Christmas offers. Every email has an unsubscribe button: press it, or reply STOPP, and you won't get any more follow-ups, offers or news. Emails about a booking you make later are still sent.</p>
+            <h4>Your information</h4>
+            <ul>
+              <li><b>What:</b> your name, email address, booking details and the note you write.</li>
+              <li><b>Why:</b> to manage your booking, email you about it, check first-visit offers and free cuts, and send you follow-ups until you unsubscribe.</li>
+              <li><b>Where:</b> stored on this website (hosted by Netlify), in my Google Calendar, and emails are sent from my Gmail. It is never sold or shared for anyone else's marketing.</li>
+              <li><b>How long:</b> deleted 12 months after your last visit, or sooner if you ask.</li>
+              <li><b>Your rights:</b> you can ask to see, correct or delete your information, or withdraw consent, at any time.</li>
+              <li><b>Contact:</b> Vanuk, VL.Blendz, vanukblendz@gmail.com, +47 40853508 or Instagram @vl.blendz. You can also complain to Datatilsynet (the Norwegian Data Protection Authority).</li>
+            </ul>
+          </div>
+        </details>
+      </section>
+    </div>
+
+    <aside class="ticket" id="ticket" aria-live="polite"></aside>
+  </div>
+</main>
+
+<section class="band" id="unsubBox" hidden><div class="wrap" style="max-width:560px"><h2 style="font-size:34px">Unsubscribe</h2><p class="hint">Enter your email and you won't get any more follow-ups, offers or news from VL.Blendz. Emails about bookings you make later are still sent.</p><form id="unsubForm" style="display:grid;gap:12px;margin-top:12px"><div><label for="uEmail">Email</label><input id="uEmail" type="email" autocomplete="email" required></div><button class="btn" type="submit">Unsubscribe</button></form><p class="msg" id="uMsg"></p><p class="hint" style="margin-top:14px">Can't use this form? Reply STOPP to any email from VL.Blendz and you'll be unsubscribed within an hour. <a href="#">Back to booking</a></p></div></section>
+<section class="band" id="privBox" hidden><div class="wrap" style="max-width:560px"><h2 style="font-size:34px">Owner view</h2><p class="hint">Enter your owner key to see bookings, emails and the client log. This device remembers it until you sign out.</p><form id="keyForm" style="display:grid;gap:12px;margin-top:12px"><div><label for="kVal">Owner key</label><input id="kVal" type="password" autocomplete="current-password" required></div><button class="btn" type="submit">Unlock</button></form><p class="msg" id="kMsg"></p><p class="hint" style="margin-top:14px"><a href="#">Back to booking</a></p></div></section>
+<section class="band owner" id="ownerBox" hidden>
+  <div class="wrap">
+    <p style="margin:0 0 18px;display:flex;gap:10px;flex-wrap:wrap"><a href="#" class="sbtn" style="display:inline-flex">← Back to the booking page</a><a href="#" id="logout" class="sbtn" style="display:inline-flex">Sign out on this device</a></p>
+    <h2>Emails</h2>
+    <p class="hint" style="margin:0">Only you can see this. Emails go out automatically from your Gmail every 2 hours (08:00–22:00) and are ticked off here when sent.</p>
+    <p class="hint" id="calState" style="margin:6px 0 0">Loading…</p>
+    <div class="photo" id="photoNote" hidden></div>
+    <div class="blist" id="outbox"></div>
+    <details class="later"><summary id="laterSum">Coming up</summary><div class="blist" id="later"></div></details>
+    <h2 style="margin-top:40px">Find a pre-Christmas time</h2>
+    <p class="hint" style="margin:0">When a client replies with a day, enter it here. You get their open times, ready to send.</p>
+    <div class="finder">
+      <div><label for="fDate">Day they asked for</label><input id="fDate" type="date"></div>
+      <div><label for="fSvc">Service</label><select id="fSvc"></select></div>
+    </div>
+    <div id="fOut"></div>
+    <h2 style="margin-top:40px">All bookings</h2>
+    <div class="blist" id="blist"></div>
+    <h2 style="margin-top:40px">Client log</h2>
+    <p class="hint" style="margin:0">Every client is logged automatically by email address when they book. Every 3rd cut is free, and the free first-visit Monster only goes to new emails. Add clients from before the site with how many cuts they've had.</p>
+    <form id="addC" class="finder" style="grid-template-columns:repeat(4,minmax(0,200px));align-items:end">
+      <div><label for="cName">Name</label><input id="cName" autocomplete="off"></div>
+      <div><label for="cPhone">Email</label><input id="cPhone" type="email" autocomplete="off"></div>
+      <div><label for="cVisits">Cuts so far</label><input id="cVisits" type="number" min="1" max="99" value="1"></div>
+      <div><button class="btn" type="submit" style="min-height:46px">Add past client</button></div>
+    </form>
+    <p class="msg" id="cMsg"></p>
+    <p style="font-weight:700;margin:6px 0 0" id="ccount"></p>
+    <div class="scroll"><table class="clog stack"><thead><tr><th>Name</th><th>Email</th><th>Cuts</th><th>Free cut</th><th>First visit</th><th>Monster</th></tr></thead><tbody id="clog"></tbody></table></div>
+  </div>
+</section>
+
+
+
+<section class="pub band" id="about">
+  <div class="wrap info">
+    <div><h3>Mon–Sat, 12–16</h3><p>Haircuts Monday to Thursday, content cuts Friday and Saturday. Closed Sundays.</p></div>
+    <div><h3>Running late?</h3><p>I'll hold your chair for 10 minutes. After that the slot may go to a walk-in.</p></div>
+    <div><h3>Change of plans</h3><p>Cancel or move your booking right here, any time before your slot.</p></div>
+  </div>
+</section>
+
+<footer class="band" style="padding-block:22px"><div class="wrap"><span>VL.Blendz · Mon–Sat 12:00–16:00 · Sun closed </span><span class="soc"><a href="https://www.instagram.com/vl.blendz/">Instagram @vl.blendz</a><a href="https://www.tiktok.com/@vl.blendz">TikTok @vl.blendz</a></span></div></footer>
+
+<script>
+{
+const SERVICES=[
+  {id:'cut',name:'Haircut',mins:45,price:150,desc:'Fade or taper, finished clean. Need anything done on top? Tell me in the note below.'},
+  {id:'content',name:'Content cut',mins:120,price:200,limited:true,desc:'Record content with me while I cut. Includes a FREE fresh-up ANYTIME before Christmas (24th).'}
+];
+const STEP=45,OPEN=12*60,CLOSE=16*60;
+const $=s=>document.querySelector(s);
+const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const pad=n=>String(n).padStart(2,'0');
+const ymd=d=>d.getFullYear()+'-'+pad(d.getMonth()+1)+'-'+pad(d.getDate());
+const hm=m=>pad(Math.floor(m/60))+':'+pad(m%60);
+const parseYmd=s=>{const[y,m,d]=s.split('-').map(Number);return new Date(y,m-1,d)};
+const WD=['Sun','Mon','Tue','Wed','Thu','Fri','Sat'],MO=['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
+const longDate=s=>{const d=parseYmd(s);return ['Sunday','Monday','Tuesday','Wednesday','Thursday','Friday','Saturday'][d.getDay()]+' '+d.getDate()+' '+MO[d.getMonth()]};
+
+/* the next four weekend days, including today if it is a weekend day */
+const SVC_DAYS={cut:[1,2,3,4],content:[5,6]};
+const dayList=()=>{const ok=SVC_DAYS[st.svc]||[1,2,3,4,5,6],out=[],d=new Date();d.setHours(0,0,0,0);for(let n=0;n<70&&out.length<8;n++){if(ok.includes(d.getDay()))out.push(ymd(d));d.setDate(d.getDate()+1)}return out};
+const BUSY={days:null};
+/* busy minutes for a day, from the synced calendar; outside the synced range, the regular hours */
+function busyFor(day){const v=BUSY.days&&BUSY.days[day];if(typeof v==='string')return v?v.split(',').map(x=>x.split('-').map(Number)):[];return parseYmd(day).getDay()===0?[[0,1440]]:[[0,OPEN],[CLOSE,1440]]}
+const FIRST=OPEN-STEP*5,LAST=22*60;
+
+const st={svc:'cut',day:null,time:null,taken:new Set(),mine:null,busy:false,done:null};
+
+/* stripes for the pole */
+{let g='';for(let i=-2;i<12;i++){const y=34+i*28;g+=`<path d="M0 ${y+40} L100 ${y-18} L100 ${y-4} L0 ${y+54}Z" fill="#d8262d"/><path d="M0 ${y+54} L100 ${y-4} L100 ${y+2} L0 ${y+60}Z" fill="#2a5db0"/>`}
+ $('#sg').innerHTML=`<rect x="0" y="-60" width="100" height="320" fill="#fff"/>`+g}
+
+const svcOf=id=>SERVICES.find(s=>s.id===id);
+const slotKeys=(day,start,mins)=>{const k=[];for(let m=start;m<start+mins;m+=STEP)k.push(day+'_'+hm(m).replace(':',''));return k};
+function nowMins(day){const t=new Date();return ymd(t)===day?t.getHours()*60+t.getMinutes():-1}
+function startsFor(day,mins){const out=[],busy=busyFor(day);for(let m=FIRST;m+mins<=LAST;m+=STEP){if(busy.some(([a,b])=>m<b&&m+mins>a))continue;const free=slotKeys(day,m,mins).every(k=>!st.taken.has(k));out.push({m,ok:free&&m>nowMins(day)+30})}return out}
+function freeCount(day){return startsFor(day,svcOf(st.svc).mins).filter(s=>s.ok).length}
+
+function renderSvc(){$('#svc').innerHTML=SERVICES.map(s=>`<button type="button" class="opt" data-svc="${s.id}" aria-pressed="${s.id===st.svc}"><div class="t"><span class="nm">${s.name}${s.limited?' <em class="lim">LIMITED</em>':''}</span><span>${s.price} kr,-</span></div><div class="dur">≈ ${s.mins>=60?s.mins/60+' hrs':s.mins+' min'}</div><div class="d">${s.desc}</div></button>`).join('')}
+function renderDays(){$('#days').innerHTML=dayList().map(d=>{const x=parseYmd(d),f=freeCount(d);return `<button type="button" class="opt day" data-day="${d}" aria-pressed="${d===st.day}"><div class="w">${WD[x.getDay()]}</div><div class="n">${x.getDate()}</div><div class="m">${MO[x.getMonth()]}</div><div class="f ${f?'':'none'}">${f?f+' free':'Full'}</div></button>`}).join('')}
+function renderSlots(){
+  if(!st.day){$('#slots').innerHTML='';$('#slotHint').textContent='Choose a day to see open times.';return}
+  const s=startsFor(st.day,svcOf(st.svc).mins);
+  if(st.time!=null&&!s.find(x=>x.m===st.time&&x.ok))st.time=null;
+  $('#slotHint').textContent=`${longDate(st.day)} · ≈ ${svcOf(st.svc).mins>=60?svcOf(st.svc).mins/60+' hrs':svcOf(st.svc).mins+' min'}. ${st.svc==='content'?'Content cuts run Fridays and Saturdays.':'Haircuts run Monday to Thursday.'}`;
+  if(!s.length)$('#slots').innerHTML='<p class="hint">No open times this day. Try another day.</p>';
+  if(s.length)$('#slots').innerHTML=s.map(x=>`<button type="button" class="slot" data-t="${x.m}" ${x.ok?'':'disabled'} aria-pressed="${x.m===st.time}">${hm(x.m)}</button>`).join('');
+}
+function renderTicket(){
+  const t=$('#ticket');
+  if(st.done){const b=st.done;t.innerHTML=`<div class="top"><span class="disp">You're booked</span>${poleMini()}</div><div class="done"><div class="tick"><svg width="30" height="30" viewBox="0 0 24 24"><path d="M5 12.5l4.5 4.5L19 7.5" fill="none" stroke="#fff" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/></svg></div><h3>${esc(hm(b.start))}, ${esc(longDate(b.day))}</h3><p style="margin:0;color:var(--mute)">${esc(svcOf(b.svc)?.name||'')} · ${esc(svcOf(b.svc)?.mins||'')} min · ${esc(svcOf(b.svc)?.price||'')} kr,-</p><p style="margin:14px 0 0">See you then, ${esc(b.name.split(' ')[0])}. A confirmation email is on its way to ${esc(b.email)}.</p><button class="btn ghost" id="again" type="button">Done</button></div>`;return}
+  const s=svcOf(st.svc),name=$('#name').value.trim(),email=$('#email').value.trim();
+  const row=(k,v)=>`<div class="row"><dt>${k}</dt><dd class="${v?'':'empty'}">${v?esc(v):'—'}</dd></div>`;
+  const agreed=$('#tTerms').checked&&$('#tFollow').checked&&(st.svc!=='content'||$('#tFilm').checked);
+  const ready=st.day&&st.time!=null&&name&&emailOk(email)&&agreed;
+  const end=st.time!=null?st.time+s.mins:null;
+  t.innerHTML=`<div class="top"><span class="disp">Your appointment</span>${poleMini()}</div>
+  <dl>${row('Service',s.name)}${row('Day',st.day?longDate(st.day):'')}${row('Time',st.time!=null?hm(st.time)+'–'+hm(end):'')}${row('Name',name)}${$('#note').value.trim()?row('Message',$('#note').value.trim()):''}</dl>
+  ${$('#tFirst').checked?monsterPop():''}
+  <div class="tear"></div>
+  <div class="foot"><div class="total"><span>Pay in the chair</span><span class="disp">${s.price} kr,-</span></div>
+  <button class="btn" id="confirm" type="button" ${ready&&!st.busy?'':'disabled'}>${st.busy?'Booking…':st.mine?'Move my booking here':'Confirm booking'}</button>
+  <p class="msg" id="msg">${ready?'':esc(nextHint(name,email))}</p></div>`;
+}
+const emailOk=e=>/^[^\s@]+@[^\s@]+\.[a-z]{2,}$/i.test(e);
+function nextHint(name,email){if(!st.day)return 'Pick a day to continue.';if(st.time==null)return 'Pick a time to continue.';if(!name)return 'Add your name.';if(!emailOk(email))return 'Add a valid email. Your confirmation comes by email.';if(!$('#tTerms').checked)return 'Accept the booking terms to continue.';if(!$('#tFollow').checked)return 'Tick the follow-up emails box to continue.';if(st.svc==='content'&&!$('#tFilm').checked)return 'Content cuts are filmed: tick the filming box to continue.';return ''}
+const monsterPop=()=>`<div class="pop"><svg viewBox="0 0 60 120" aria-hidden="true"><defs><linearGradient id="cw" x1="0" x2="1"><stop offset="0" stop-color="#cfd6de"/><stop offset=".35" stop-color="#ffffff"/><stop offset=".7" stop-color="#eef1f4"/><stop offset="1" stop-color="#b9c2cc"/></linearGradient><linearGradient id="cs" x1="0" x2="1"><stop offset="0" stop-color="#8d97a3"/><stop offset=".4" stop-color="#f4f6f8"/><stop offset="1" stop-color="#7d8794"/></linearGradient></defs><ellipse cx="30" cy="116" rx="22" ry="3" fill="#000" opacity=".18"/><path d="M12 10 Q30 4 48 10 L50 18 L10 18Z" fill="url(#cs)"/><rect x="9" y="17" width="42" height="92" rx="5" fill="url(#cw)"/><path d="M10 108 Q30 116 50 108 L49 112 Q30 119 11 112Z" fill="url(#cs)"/><rect x="9" y="40" width="42" height="3" fill="#9fb3c8" opacity=".7"/><rect x="9" y="86" width="42" height="3" fill="#9fb3c8" opacity=".7"/><text x="30" y="70" text-anchor="middle" font-family="Anton,Impact,sans-serif" font-size="12" fill="#5b6b7c" transform="rotate(-90 30 66)">WHITE</text><rect x="14" y="20" width="5" height="85" rx="2.5" fill="#fff" opacity=".8"/></svg><div><b>Welcome to the chair!</b><span>Your first visit comes with a free white Monster, on me.</span></div></div>`;
+const poleMini=()=>`<svg viewBox="0 0 12 28" aria-hidden="true"><rect x="2" y="2" width="8" height="24" rx="2" fill="url(#pst)"/></svg>`;
+function renderMine(){
+  const b=st.mine,box=$('#mine');
+  if(!b||st.done||b.day<ymd(new Date())){box.innerHTML='';return}
+  box.innerHTML=`<div class="notice" style="background:color-mix(in srgb,var(--ok) 12%,var(--card));color:var(--ink);display:flex;flex-wrap:wrap;gap:12px;align-items:center;justify-content:space-between"><span><b>You're booked:</b> ${esc(svcOf(b.svc)?.name||'')}, ${esc(longDate(b.day))} at ${esc(hm(b.start))}. Pick a new time below to move it.</span><button type="button" class="btn ghost" id="cancel" style="width:auto;margin:0;min-height:44px;padding:0 18px">Cancel booking</button></div>`;
+}
+function render(){$('#filmRow').hidden=st.svc!=='content';renderSvc();renderDays();renderSlots();renderTicket();renderMine()}
+
+function setMsg(text,err){const m=$('#msg');if(m){m.textContent=text;m.className='msg'+(err?' err':'')}}
+
+/* storage: the site's own API */
+const api=async(path,opt={})=>{const r=await fetch('/api/'+path,{method:opt.body?'POST':'GET',headers:Object.assign({'content-type':'application/json'},opt.headers||{}),body:opt.body?JSON.stringify(opt.body):undefined});let d={};try{d=await r.json()}catch(e){}if(!r.ok){const er=new Error(d.error||'Request failed');er.status=r.status;throw er}return d};
+const MINE_KEY='vlb_booking';
+const myRef=()=>{try{return JSON.parse(localStorage.getItem(MINE_KEY)||'null')}catch(e){return null}};
+
+async function loadAvail(){
+  const d=await api('availability');
+  const own=new Set((st.mine&&st.mine.slots)||[]);
+  st.taken=new Set((d.taken||[]).filter(k=>!own.has(k)));
+  BUSY.days=(d.busy&&d.busy.days)||null;
+}
+async function confirm(){
+  const s=svcOf(st.svc),name=$('#name').value.trim(),email=$('#email').value.trim().toLowerCase(),note=$('#note').value.trim();
+  st.busy=true;renderTicket();
+  try{
+    const ref=myRef();
+    const body={day:st.day,start:st.time,svc:s.id,name,email,note,terms:true,mkt:$('#tFollow').checked,film:$('#tFilm').checked,firstClaim:$('#tFirst').checked};
+    if(st.mine&&ref){body.id=ref.id;body.token=ref.token}
+    const r=await api('book',{body});
+    localStorage.setItem(MINE_KEY,JSON.stringify({id:r.id,token:r.token}));
+    st.mine=r.booking;st.done=r.booking;st.time=null;
+    try{await loadAvail()}catch(e){}
+  }catch(e){
+    st.busy=false;try{await loadAvail()}catch(x){}render();
+    setMsg(e.status&&e.status<500?e.message:'Could not save your booking. Please try again.',true);return
+  }
+  st.busy=false;render();
+}
+async function cancel(){
+  const ref=myRef();if(!st.mine||!ref)return;
+  const btn=$('#cancel');if(btn){btn.disabled=true;btn.textContent='Cancelling…'}
+  try{await api('cancel',{body:ref});localStorage.removeItem(MINE_KEY);st.mine=null;await loadAvail().catch(()=>{});render()}
+  catch(e){if(btn){btn.disabled=false;btn.textContent='Cancel booking'}}
+}
+/* gallery */
+const WORK=[{src:'img/cut1.jpg',cat:'Mid fade',pos:'left top'},{src:'img/cut2.jpg',cat:'Mid fade',pos:'center top'},{src:'img/cut3.jpg',cat:'Mid taper',pos:'center top'}];
+let cat='All';
+function renderGal(){
+  const cats=['All',...new Set(WORK.map(w=>w.cat))];
+  $('#tabs').innerHTML=cats.map(c=>`<button type="button" role="tab" class="tab" data-cat="${c}" aria-selected="${c===cat}">${c} <span>${c==='All'?WORK.length:WORK.filter(w=>w.cat===c).length}</span></button>`).join('');
+  $('#grid').innerHTML=WORK.filter(w=>cat==='All'||w.cat===cat).map(w=>`<figure><img src="${w.src}" style="object-position:${w.pos}" alt="${w.cat} haircut by VL.Blendz" loading="lazy"><figcaption>${w.cat}</figcaption></figure>`).join('');
+}
+renderGal();
+
+/* ---- owner: messages ---- */
+const IG='@vl.blendz';
+const NWD=['søndag','mandag','tirsdag','onsdag','torsdag','fredag','lørdag'],NMO=['januar','februar','mars','april','mai','juni','juli','august','september','oktober','november','desember'];
+const noDate=(day,m)=>{const d=parseYmd(day);return `${NWD[d.getDay()]} ${d.getDate()}. ${NMO[d.getMonth()]} kl. ${hm(m)}`};
+const addDays=(day,n)=>{const d=parseYmd(day);d.setDate(d.getDate()+n);return ymd(d)};
+const dayDiff=(a,b)=>Math.round((parseYmd(b)-parseYmd(a))/864e5);
+const STOP='';
+const XMAS_ASK='Hva tid ønsker du å freshe opp før jul? Gi meg en preferert dag og dato for timen din så finner jeg fram tider åpne den dagen - SVAR KUN NÅR DU HAR BESTEMT DEG, JEG VENTER';
+function messagesFor(b){
+  const booked=ymd(new Date(b.at)),out=[];
+  out.push({k:'confirm',label:'Confirmation',subj:'Timen din hos VL.Blendz er booket',due:booked,text:`yoo da er du klar for time hos Vanuk (vl.blendz) på ${noDate(b.day,b.start)} og får GRATIS cut før julen`});
+  let askDue=booked;
+  if(dayDiff(booked,b.day)>=2){
+    const prev=addDays(b.day,-1);askDue=prev;
+    out.push({k:'remind',label:'Day-before check',subj:'Passer timen din i morgen?',due:prev,text:`yoo! Bare sjekker at timen din i morgen, ${noDate(b.day,b.start)}, fortsatt passer? Hvis du vil ha en annen tid, send meg en DM på Instagram ${IG} så finner vi ut av det`});
+  }
+  if(!b.mkt)return out;
+  out.push({k:'xmas',label:'Christmas time ask',subj:'Fresh opp før jul?',due:askDue,text:XMAS_ASK+STOP});
+  const wk=parseYmd(booked).getFullYear()+'-12-17';
+  if(booked<=wk)out.push({k:'week',label:'1 week to Christmas',subj:'Jul er om 1 uke',due:wk,pic:true,text:`jul er om 1 uke, hva tid tenker du deg? Før det muligens blir full-booket. Passer ingen av tidene mine, send meg en DM på Instagram ${IG}`+STOP});
+  return out;
+}
+let OB={list:[],sent:{},clients:{},unsub:{}};
+function msgCard(b,m,key){
+  const isSent=!!OB.sent[key],today=ymd(new Date()),uns=m.k!=='confirm'&&m.k!=='remind'&&OB.unsub[mailKey(b.email)];
+  const tag=uns?'<span class="tag">Unsubscribed: not sent</span>':isSent?'<span class="tag">Sent</span>':m.due<=today?'<span class="tag due">'+(m.due<today?'Sends at the next run':'Sends today')+'</span>':`<span class="tag">${esc(longDate(m.due))}</span>`;
+  return `<div class="msgc ${isSent?'sent':''}"><div class="hd"><b>${esc(b.name)} · ${esc(m.label)}</b><span>${m.pic?'<span class="tag pic">Attach a recent photo</span> ':''}${tag}</span></div>
+  <div class="bubble">${esc(m.text)}</div>
+  <div class="acts"><span class="sbtn" style="border:0;padding:0 6px">To: ${esc(b.email||b.phone||'')}</span><span class="sbtn" style="border:0;padding:0 6px">Subject: ${esc(m.subj||'')}</span><button type="button" class="sbtn ${isSent?'on':''}" data-sent="${esc(key)}">${isSent?'Sent ✓':'Mark as sent'}</button></div></div>`;
+}
+function renderOutbox(){
+  const today=ymd(new Date()),now=[],later=[];
+  for(const b of OB.list)for(const m of messagesFor(b)){const key=b.id+'_'+m.k;const item={b,m,key};(m.due<=today&&!OB.sent[key]?now:later).push(item)}
+  const byDue=(x,y)=>x.m.due.localeCompare(y.m.due);now.sort(byDue);later.sort(byDue);
+  $('#outbox').innerHTML=now.length?now.map(x=>msgCard(x.b,x.m,x.key)).join(''):'<p class="hint">Nothing to send right now.</p>';
+  $('#later').innerHTML=later.map(x=>msgCard(x.b,x.m,x.key)).join('')||'<p class="hint">Nothing scheduled.</p>';
+  $('#laterSum').textContent=`Coming up and sent (${later.length})`;
+  const y=new Date().getFullYear(),wk=y+'-12-17',d=dayDiff(today,wk);
+  const pn=$('#photoNote');pn.hidden=!(d>=0&&d<=3&&later.concat(now).some(x=>x.m.k==='week'));
+  pn.textContent='The 1-week-to-Christmas emails go out on 17 December. I\'ll email you on 15 December asking for a recent photo: reply to that email with it.';
+}
+/* pre-Christmas finder: uses the calendar times the automation syncs to the site */
+function renderFinder(){
+  const v=$('#fDate').value,out=$('#fOut');
+  if(!v){out.innerHTML='';return}
+  const svc=svcOf($('#fSvc').value),d=parseYmd(v),y=d.getFullYear(),nice=`${NWD[d.getDay()]} ${d.getDate()}. ${NMO[d.getMonth()]}`;
+  if(v>=y+'-12-24'){out.innerHTML='<p class="hint">That is on or after 24 December. Pick an earlier day.</p>';return}
+  const synced=BUSY.days&&typeof BUSY.days[v]==='string',busy=busyFor(v),now=nowMins(v),free=[];
+  for(let m=synced?OPEN:FIRST;m+svc.mins<=LAST;m+=STEP){if(m<=now+30)continue;if(busy.some(([a,b])=>m<b&&m+svc.mins>a))continue;if(slotKeys(v,m,svc.mins).some(k=>st.taken.has(k)))continue;free.push(hm(m))}
+  const list=free.slice(0,8);
+  const text=list.length?`Ledige tider ${nice}: ${list.join(', ')}. Svar med tiden som passer! Passer ingen av dem, send meg en DM på Instagram ${IG}`:`${nice} er dessverre fullbooket. Send meg en DM på Instagram ${IG} så finner vi en annen dag`;
+  out.innerHTML=`<div class="msgc"><div class="bubble">${esc(text)}</div><div class="acts"><button type="button" class="sbtn" data-copy="${esc(text)}">Copy reply</button></div><p class="hint" style="margin:0">${synced?'Checked against your vanuk.blendz calendar (synced every 2 hours) and site bookings.':'This day is past the synced calendar range, so it uses site bookings and your regular hours.'}</p></div>`;
+}
+const ADMIN_KEY='vlb_admin';
+const adminApi=(path,body)=>api('admin/'+path,{body,headers:{'x-admin-key':localStorage.getItem(ADMIN_KEY)||''}});
+let ownerReady=false;
+async function ownerLoad(){
+  const d=await adminApi('data');
+  OB.list=d.bookings||[];OB.sent=d.sent||{};OB.clients=d.clients||{};OB.unsub={};
+  for(const [k,v] of Object.entries(d.unsub||{}))OB.unsub[k]=true;
+  BUSY.days=(d.busy&&d.busy.days)||BUSY.days;
+  $('#calState').textContent=d.busy&&d.busy.at?'Calendar times last synced '+new Date(d.busy.at).toLocaleString('en-GB',{weekday:'short',hour:'2-digit',minute:'2-digit'})+'.':'Calendar not synced yet: the automation does this on its next run.';
+  renderOutbox();renderBookings();renderClients();renderFinder();
+}
+function ownerInit(){
+  if(ownerReady)return;ownerReady=true;
+  $('#fSvc').innerHTML=SERVICES.map(s=>`<option value="${s.id}">${esc(s.name)} (${s.mins} min)</option>`).join('');
+  const t=new Date();$('#fDate').min=ymd(t);$('#fDate').max=t.getFullYear()+'-12-23';
+  $('#fDate').addEventListener('input',renderFinder);$('#fSvc').addEventListener('change',renderFinder);
+  $('#addC').addEventListener('submit',addPast);
+  setInterval(()=>{if(location.hash==='#admin'&&IS_OWNER)ownerLoad().catch(()=>{})},60000);
+}
+/* client log: keyed by phone number */
+const mailKey=e=>{let v=String(e||'').trim().toLowerCase();const at=v.indexOf('@');if(at>0&&/@(gmail|googlemail)\.com$/.test(v))v=v.slice(0,at).split('+')[0].replace(/\./g,'')+'@gmail.com';return v.replace(/[^a-z0-9]/g,'_')};
+const phoneKey=b=>mailKey(b);
+const visitsOf=c=>Object.keys((c&&c.visits)||{}).length;
+const earlierOf=c=>c&&c.first==='before'?(+c.earlier||1):0;
+const totalCuts=c=>earlierOf(c)+visitsOf(c);
+function cutNo(c,key){const e=Object.entries(c.visits||{}).sort((a,b)=>String(a[1]).localeCompare(String(b[1]))||a[0].localeCompare(b[0]));const i=e.findIndex(x=>x[0]===key);return i<0?0:earlierOf(c)+i+1}
+const FREE='<span class="tag due">FREE CUT</span>';
+function visitTag(b){
+  const c=OB.clients[mailKey(b.email)],key=b.id;
+  if(!c)return b.firstClaim?'<span class="tag">Says first time</span>':'';
+  const n=cutNo(c,key),out=[];
+  if(n&&n%3===0)out.push(FREE+' <span class="tag">cut #'+n+'</span>');
+  if(c.first===key)out.push(c.drink?'<span class="tag">1st visit · Monster given</span>':`<button type="button" class="sbtn drink" data-drink="${esc(mailKey(b.email))}">1st visit: free white Monster · mark given</button>`);
+  else{out.push(`<span class="tag">Returning · cut #${n||totalCuts(c)}</span>`);if(b.firstClaim)out.push('<span class="tag">Ticked "first time" but has been before: no Monster</span>')}
+  return out.join(' ');
+}
+function renderBookings(){
+  const today=ymd(new Date());
+  const list=OB.list.filter(b=>b.day>=today).sort((a,b)=>a.day.localeCompare(b.day)||a.start-b.start);
+  $('#blist').innerHTML=list.length?list.map(b=>`<div class="bk"><div class="when">${esc(WD[parseYmd(b.day).getDay()])} ${esc(hm(b.start))}</div><div><div class="who">${esc(b.name)} · ${esc(svcOf(b.svc)?.name||'')}</div><div class="sub">${esc(longDate(b.day))}${b.note?' · '+esc(b.note):''}</div><div style="margin-top:6px">${visitTag(b)}</div></div><span>${esc(b.email||'')}</span></div>`).join(''):'<p class="hint">No bookings yet. They will appear here as soon as someone books.</p>';
+}
+function renderClients(){
+  const today=ymd(new Date());
+  const rows=Object.entries(OB.clients).sort((a,b)=>totalCuts(b[1])-totalCuts(a[1])||String(a[1].name||'').localeCompare(String(b[1].name||'')));
+  $('#clog').innerHTML=rows.length?rows.map(([k,c])=>{
+    const t=totalCuts(c),up=Object.entries(c.visits||{}).some(([key,day])=>day>=today&&cutNo(c,key)%3===0);
+    const fc=up?FREE+' booked':(t+1)%3===0?FREE+' next time':`at cut #${Math.ceil((t+1)/3)*3}`;
+    return `<tr><td data-l="Name">${esc(c.name||'')}</td><td data-l="Email">${esc(c.email||k)}${OB.unsub[k]?' <span class="tag">Unsubscribed</span>':''}</td><td data-l="Cuts">${t}</td><td data-l="Free cut">${fc}</td><td data-l="First visit">${c.first==='before'?'Before the site':esc(c.firstDay?longDate(c.firstDay):'')}</td><td data-l="Monster">${c.drink?(c.first==='before'?'Not eligible':'Given'):'<button type="button" class="sbtn drink" data-drink="'+esc(k)+'">Mark given</button>'}</td></tr>`}).join(''):'<tr><td colspan="6">No clients yet.</td></tr>';
+  $('#ccount').textContent=rows.length?`${rows.length} client${rows.length===1?'':'s'} · ${rows.reduce((a,[,c])=>a+totalCuts(c),0)} cuts logged`:'';
+}
+async function addPast(e){
+  e.preventDefault();
+  const name=$('#cName').value.trim(),email=$('#cPhone').value.trim().toLowerCase(),k=mailKey(email),m=$('#cMsg');
+  if(!name||!emailOk(email)){m.textContent='Add a name and a valid email.';m.className='msg err';return}
+  if(OB.clients[k]){m.textContent=`${OB.clients[k].name||'That email'} is already in the log.`;m.className='msg';return}
+  const n=Math.max(1,Math.min(99,+$('#cVisits').value||1));
+  try{await adminApi('client',{key:k,data:{name,email,first:'before',earlier:n,firstDay:'',visits:{},drink:true}});$('#cVisits').value='1';m.textContent=`${name} added as a returning client.`;m.className='msg';$('#cName').value='';$('#cPhone').value='';await ownerLoad()}
+  catch(err){m.textContent='Could not save. Try again.';m.className='msg err'}
+}
+async function markDrink(k,btn){
+  if(!OB.clients[k])return;btn.disabled=true;
+  try{await adminApi('client',{key:k,patch:{drink:true}});await ownerLoad()}catch(e){btn.disabled=false;btn.textContent='Could not save'}
+}
+async function toggleSent(key,btn){
+  btn.disabled=true;
+  try{await adminApi('sent',{key,on:!OB.sent[key]});await ownerLoad()}catch(e){btn.textContent='Could not save'}
+  btn.disabled=false;
+}
+/* events */
+document.addEventListener('click',e=>{
+  const g=e.target.closest('[data-cat]');if(g){cat=g.dataset.cat;renderGal();return}
+  const o=e.target.closest('[data-svc]');if(o){st.svc=o.dataset.svc;st.time=null;pickDay();render();return}
+  const d=e.target.closest('[data-day]');if(d){st.day=d.dataset.day;st.time=null;render();return}
+  const t=e.target.closest('[data-t]');if(t&&!t.disabled){st.time=+t.dataset.t;renderSlots();renderTicket();return}
+  if(e.target.closest('#confirm')){confirm();return}
+  if(e.target.closest('#cancel')){cancel();return}
+  if(e.target.closest('#again')){st.done=null;render();return}
+  const c=e.target.closest('[data-copy]');if(c){navigator.clipboard.writeText(c.dataset.copy).then(()=>{c.textContent='Copied';setTimeout(()=>c.textContent='Copy text',1500)},()=>{c.textContent='Select and copy manually'});return}
+  const dk=e.target.closest('[data-drink]');if(dk){markDrink(dk.dataset.drink,dk);return}
+  const sb=e.target.closest('[data-sent]');if(sb){toggleSent(sb.dataset.sent,sb);return}
+});
+$('#form').addEventListener('input',renderTicket);
+$('#form').addEventListener('change',renderTicket);
+$('#openTerms').addEventListener('click',e=>{e.preventDefault();const t=$('#terms');t.open=true;t.scrollIntoView({behavior:'smooth',block:'start'})});
+$('#form').addEventListener('submit',e=>e.preventDefault());
+
+/* default: first day with free time */
+const pickDay=()=>{const L=dayList();if(!L.includes(st.day)||!freeCount(st.day))st.day=L.find(d=>freeCount(d))||L[0]};
+pickDay();
+render();
+
+/* #admin is the owner's private view */
+/* #admin is the owner's private view, unlocked with the owner key */
+let IS_OWNER=false;
+function view(){
+  const adm=location.hash==='#admin',uns=location.hash==='#unsubscribe';
+  document.querySelectorAll('.pub').forEach(e=>e.hidden=adm||uns);
+  $('#unsubBox').hidden=!uns;
+  $('#ownerBox').hidden=!(adm&&IS_OWNER);
+  $('#privBox').hidden=!(adm&&!IS_OWNER);
+  if(adm){window.scrollTo(0,0);if(!IS_OWNER&&localStorage.getItem(ADMIN_KEY))unlock()}
+}
+async function unlock(){
+  const m=$('#kMsg');m.textContent='Checking…';m.className='msg';
+  try{await ownerLoad();IS_OWNER=true;ownerInit();m.textContent='';view()}
+  catch(e){IS_OWNER=false;if(e.status===401){localStorage.removeItem(ADMIN_KEY);m.textContent='That key is not right.'}else m.textContent='Could not reach the site. Try again.';m.className='msg err'}
+}
+$('#keyForm').addEventListener('submit',e=>{e.preventDefault();const v=$('#kVal').value.trim();if(!v)return;localStorage.setItem(ADMIN_KEY,v);$('#kVal').value='';unlock()});
+$('#logout').addEventListener('click',e=>{e.preventDefault();localStorage.removeItem(ADMIN_KEY);IS_OWNER=false;location.hash=''});
+addEventListener('hashchange',view);view();
+$('#unsubForm').addEventListener('submit',async e=>{
+  e.preventDefault();const v=$('#uEmail').value.trim().toLowerCase(),m=$('#uMsg');
+  if(!emailOk(v)){m.textContent='Enter a valid email.';m.className='msg err';return}
+  try{await api('unsubscribe',{body:{email:v}});m.textContent='Done. You are unsubscribed.';m.className='msg'}
+  catch(err){m.textContent='Could not save. Reply STOPP to any of my emails instead.';m.className='msg err'}
+});
+
+/* live availability and your own booking */
+(async()=>{
+  const note=$('#notice');
+  const ref=myRef();
+  if(ref){try{const r=await api('mine?id='+encodeURIComponent(ref.id)+'&token='+encodeURIComponent(ref.token));st.mine=r.booking;if(!r.booking)localStorage.removeItem(MINE_KEY)}catch(e){}}
+  try{await loadAvail();note.hidden=true}
+  catch(e){note.hidden=false;note.textContent='Could not load live availability. Refresh to try again.'}
+  pickDay();render();
+  setInterval(()=>{if(!st.busy&&!document.hidden)loadAvail().then(()=>{renderDays();renderSlots();renderTicket()}).catch(()=>{})},30000);
+})();
+}
+</script>
+</body>
+</html>

@@ -1,0 +1,9 @@
+{
+  "name": "vlblendz-site",
+  "private": true,
+  "type": "module",
+  "description": "VL.Blendz booking site: static page plus a Netlify Function backed by Netlify Blobs.",
+  "dependencies": {
+    "@netlify/blobs": "^11.1.12"
+  }
+}
