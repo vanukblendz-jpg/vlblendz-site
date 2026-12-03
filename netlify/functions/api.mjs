@@ -322,6 +322,15 @@ async function admin(s, req, path, body) {
       for (const [k, id] of want) { await s.setJSON("slot/" + k, { by: id }); added++; }
       return json({ ok: true, removed, added });
     }
+    case "purge": {
+      /* privacy: forget clients 6 months after their last visit */
+      const cut = new Date(Date.now() - 183 * 864e5).toISOString().slice(0, 10);
+      const [all, clients, sent] = await Promise.all([listJSON(s, "booking/"), listJSON(s, "client/"), listJSON(s, "sent/")]);
+      let n = 0;
+      for (const b of Object.values(all)) if (b.day < cut) { await s.delete("booking/" + b.id); for (const k of Object.keys(sent)) if (k.startsWith(b.id + "_")) await s.delete("sent/" + k); n++; }
+      for (const [k, c] of Object.entries(clients)) { const last = Object.values(c.visits || {}).sort().pop() || c.firstDay || ""; if (!last || last < cut) { if (c.first === "before" && !last && (c.at === undefined || c.at > Date.now() - 183 * 864e5)) continue; await s.delete("client/" + k); n++; } }
+      return json({ ok: true, removed: n, before: cut });
+    }
     case "testmail": {
       const c = await mailCreds();
       const ok = await sendConfirm(s, { id: "test_" + rand(4), token: "test", day: osloNow().day, start: 720, email: String(body.to || (c && c.user) || "") });

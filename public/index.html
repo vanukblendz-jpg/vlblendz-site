@@ -299,7 +299,7 @@ footer .wrap{display:flex;flex-wrap:wrap;justify-content:space-between;gap:10px}
               <li><b>What:</b> your name, email address, booking details and the note you write.</li>
               <li><b>Why:</b> to manage your booking, email you about it, check first-visit offers and free cuts, and send you follow-ups until you unsubscribe.</li>
               <li><b>Where:</b> stored on this website (hosted by Netlify), in my Google Calendar, and emails are sent from my Gmail. It is never sold or shared for anyone else's marketing.</li>
-              <li><b>How long:</b> deleted 12 months after your last visit, or sooner if you ask.</li>
+              <li><b>How long:</b> deleted 6 months after your last visit, or sooner if you ask.</li>
               <li><b>Your rights:</b> you can ask to see, correct or delete your information, or withdraw consent, at any time.</li>
               <li><b>Contact:</b> Vanuk, VL.Blendz, vanukblendz@gmail.com, +47 40853508 or Instagram @vl.blendz. You can also complain to Datatilsynet (the Norwegian Data Protection Authority).</li>
             </ul>
@@ -608,7 +608,7 @@ async function addPast(e){
   if(!name||!emailOk(email)){m.textContent='Add a name and a valid email.';m.className='msg err';return}
   if(OB.clients[k]){m.textContent=`${OB.clients[k].name||'That email'} is already in the log.`;m.className='msg';return}
   const n=Math.max(1,Math.min(99,+$('#cVisits').value||1));
-  try{await adminApi('client',{key:k,data:{name,email,first:'before',earlier:n,firstDay:'',visits:{},drink:true}});$('#cVisits').value='1';m.textContent=`${name} added as a returning client.`;m.className='msg';$('#cName').value='';$('#cPhone').value='';await ownerLoad()}
+  try{await adminApi('client',{key:k,data:{name,email,first:'before',earlier:n,firstDay:'',visits:{},drink:true,at:Date.now()}});$('#cVisits').value='1';m.textContent=`${name} added as a returning client.`;m.className='msg';$('#cName').value='';$('#cPhone').value='';await ownerLoad()}
   catch(err){m.textContent='Could not save. Try again.';m.className='msg err'}
 }
 async function markDrink(k,btn){
