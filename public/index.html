@@ -559,7 +559,10 @@ function renderOutbox(){
     const chips=messagesFor(b).map(m=>{
       const key=b.id+'_'+m.k,sent=OB.sent[key],uns=(m.k==='xmas'||m.k==='week')&&OB.unsub[mailKey(b.email)];
       let st,cls;
-      if(sent){st='✓';cls='ok'}else if(uns){st='off';cls='off'}else if(m.due<=today){st='next run';cls='due';pending++}else{st=shortDate(m.due);cls=''}
+      const at={remind:20*60,morning:9*60}[m.k],nowM=new Date().getHours()*60+new Date().getMinutes();
+      if(sent){st='✓';cls='ok'}else if(uns){st='off';cls='off'}
+      else if(at!=null){if(m.due>today){st=shortDate(m.due);cls=''}else if(m.due===today&&nowM<at+60){st='today '+hm(at);cls=''}else{st='skipped (booked late)';cls='off'}}
+      else if(m.due<=today){st='next run';cls='due';pending++}else{st=shortDate(m.due);cls=''}
       return `<details class="chip ${cls}"><summary>${esc(m.label)} · ${esc(st)}</summary><div class="bubble">${esc(m.text)}</div></details>`}).join('');
     return `<div class="orow"><div class="ow"><b>${esc(b.name)}</b><span>${esc(svcOf(b.svc)?.name||'')} · ${esc(WD[parseYmd(b.day).getDay()])} ${esc(shortDate(b.day))} ${esc(hm(b.start))}</span></div><div class="chips">${chips}</div></div>`}).join('');
   $('#outbox').innerHTML=html||'<p class="hint">No upcoming bookings.</p>';
