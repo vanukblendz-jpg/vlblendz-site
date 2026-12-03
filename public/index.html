@@ -274,7 +274,7 @@ footer .wrap{display:flex;flex-wrap:wrap;justify-content:space-between;gap:10px}
         <h2><span class="num">4</span>Your details</h2>
         <form id="form" class="fields" novalidate>
           <div><label for="name">Name</label><input id="name" autocomplete="name" placeholder="Jordan Lee" required></div>
-          <div><label for="email">Email (for your confirmation)</label><input id="email" type="email" inputmode="email" autocomplete="email" placeholder="navn@gmail.com" required><p class="fix" id="emailFix" hidden></p></div>
+          <div><label for="email">Email (for your confirmation and reminders)</label><input id="email" type="email" inputmode="email" autocomplete="email" placeholder="navn@gmail.com" required><p class="fix" id="emailFix" hidden></p></div>
           <div class="full"><label for="note">Anything needed on top? (optional)</label><textarea id="note" placeholder="E.g. mid fade, take 2 cm off the top, keep the curls…"></textarea></div>
           <div class="full agree">
             <label class="chk"><input type="checkbox" id="tTerms"><span>I accept the <a href="#terms" id="openTerms">booking terms and privacy notice</a>, including emails about this booking (confirmation and reminders).</span></label>
@@ -337,6 +337,9 @@ footer .wrap{display:flex;flex-wrap:wrap;justify-content:space-between;gap:10px}
         <div><label for="mPass">App password (16 letters)</label><input id="mPass" type="password" autocomplete="new-password" placeholder="abcd efgh ijkl mnop"></div>
         <div><button class="btn" type="submit" style="min-height:46px">Save and send a test</button></div>
       </form><p class="msg" id="mMsg"></p></div>
+    <div class="msgc" id="gcalBox" style="margin-top:14px"><div class="hd"><b>Instant Google Calendar</b><span id="gcalState"></span></div>
+      <p class="hint" style="margin:0" id="gcalHelp">Turn this on and bookings, moves and cancellations show up in your Google Calendar the second they happen. Paste the service account key (.json file) here. It is stored privately on the site and never shown again.</p>
+      <form id="gcalForm" style="display:grid;gap:8px;margin-top:6px"><label for="gKey">Service account key (.json)</label><textarea id="gKey" rows="4" autocomplete="off" spellcheck="false" placeholder='{"type": "service_account", ...}'></textarea><button class="sbtn" type="submit" style="justify-self:start">Connect calendar</button></form><p class="msg" id="gMsg"></p></div>
     <p class="hint" id="laterSum" style="margin:10px 0 0"></p>
     <div class="olist" id="outbox"></div>
     <h2 style="margin-top:40px">Find a pre-Christmas time</h2>
@@ -447,7 +450,7 @@ function renderSlots(){
 }
 function renderTicket(){
   const t=$('#ticket');
-  if(st.done){const b=st.done;t.innerHTML=`<div class="top"><span class="disp">You're booked</span>${poleMini()}</div><div class="done"><div class="tick"><svg width="30" height="30" viewBox="0 0 24 24"><path d="M5 12.5l4.5 4.5L19 7.5" fill="none" stroke="#fff" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/></svg></div><h3>${esc(hm(b.start))}, ${esc(longDate(b.day))}</h3><p style="margin:0;color:var(--mute)">${esc(svcOf(b.svc)?.name||'')} · ${esc(svcOf(b.svc)?.mins||'')} min · ${svcOf(b.svc)?.price?esc(svcOf(b.svc).price)+' kr,-':'FREE'}</p><p style="margin:14px 0 0">See you then, ${esc(b.name.split(' ')[0])}. A confirmation email is on its way to ${esc(b.email)}.</p><p style="margin:6px 0 0;color:var(--mute)">${esc(ADDRESS)}</p>${calBtns(b)}<button class="btn ghost" id="again" type="button">Done</button></div>`;return}
+  if(st.done){const b=st.done;t.innerHTML=`<div class="top"><span class="disp">You're booked</span>${poleMini()}</div><div class="done"><div class="tick"><svg width="30" height="30" viewBox="0 0 24 24"><path d="M5 12.5l4.5 4.5L19 7.5" fill="none" stroke="#fff" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/></svg></div><h3>${esc(hm(b.start))}, ${esc(longDate(b.day))}</h3><p style="margin:0;color:var(--mute)">${esc(svcOf(b.svc)?.name||'')} · ${esc(svcOf(b.svc)?.mins||'')} min · ${svcOf(b.svc)?.price?esc(svcOf(b.svc).price)+' kr,-':'FREE'}</p><p style="margin:14px 0 0">See you then, ${esc(b.name.split(' ')[0])}. Your time is locked in. A confirmation is on its way to ${esc(b.email)}.</p><p style="margin:6px 0 0;color:var(--mute)">${esc(ADDRESS)}</p><p style="margin:16px 0 0;font-weight:700">Add it to your calendar so you don't forget:</p>${calBtns(b)}<p class="hint" style="margin:14px 0 0;font-size:13px">No email? Check spam, promotions and trash, and mark it "Not spam" so reminders reach you. Your booking is confirmed either way.</p><button class="btn ghost" id="again" type="button">Done</button></div>`;return}
   const s=svcOf(st.svc),name=$('#name').value.trim(),email=$('#email').value.trim();
   const row=(k,v)=>`<div class="row"><dt>${k}</dt><dd class="${v?'':'empty'}">${v?esc(v):'—'}</dd></div>`;
   const agreed=$('#tTerms').checked&&$('#tFollow').checked&&(st.svc!=='content'||$('#tFilm').checked);
@@ -612,9 +615,12 @@ async function ownerLoad(){
   for(const [k,v] of Object.entries(d.unsub||{}))OB.unsub[k]=true;
   BUSY.days=(d.busy&&d.busy.days)||BUSY.days;
   $('#calState').textContent=d.busy&&d.busy.at?'Calendar times last synced '+new Date(d.busy.at).toLocaleString('en-GB',{weekday:'short',hour:'2-digit',minute:'2-digit'})+'.':'Calendar not synced yet: the automation does this on its next run.';
-  OB.stats=d.stats||{};renderKpis();renderOutbox();renderBookings();renderClients();renderFinder();
+  OB.stats=d.stats||{};$('#gcalState').innerHTML=d.gcal?'<span class="tag">On</span>':'<span class="tag due">Off</span>';$('#gcalForm').hidden=!!d.gcal;$('#gcalHelp').textContent=d.gcal?'On: bookings go straight into your calendar.':$('#gcalHelp').textContent;renderKpis();renderOutbox();renderBookings();renderClients();renderFinder();
 }
 function ownerInit(){
+  if(!window.GCAL_INIT){window.GCAL_INIT=1;$('#gcalForm').addEventListener('submit',async e=>{e.preventDefault();const m=$('#gMsg');m.textContent='Checking with Google…';m.className='msg';
+    try{const r=await adminApi('calsetup',{key:$('#gKey').value.trim()});$('#gKey').value='';m.textContent=`Connected! ${r.added} upcoming booking${r.added===1?'':'s'} added to your calendar.`;await ownerLoad()}
+    catch(err){m.textContent=err.message||'Could not connect.';m.className='msg err'}})}
   if(ownerReady)return;ownerReady=true;
   $('#fSvc').innerHTML=SERVICES.map(s=>`<option value="${s.id}">${esc(s.name)} (${s.mins} min)</option>`).join('');
   const t=new Date();$('#fDate').min=ymd(t);$('#fDate').max=t.getFullYear()+'-12-23';

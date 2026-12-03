@@ -1,5 +1,6 @@
 import { getStore } from "@netlify/blobs";
 import nodemailer from "nodemailer";
+import crypto from "node:crypto";
 
 /* ---- shared rules (keep in step with public/index.html) ---- */
 const STEP = 45, OPEN = 12 * 60, CLOSE = 16 * 60, FIRST = OPEN - STEP * 5, LAST = 22 * 60;
@@ -107,6 +108,56 @@ async function sendConfirm(s, b, kind = "new") {
   return !!id;
 }
 async function notifyOwner(subject, text) { const c = await mailCreds(); if (c) await sendMail(c.user, subject, text); }
+
+/* ---- Google Calendar, direct (service account the owner shared his calendar with) ---- */
+const CAL_ID = "vanuk.blendz@gmail.com";
+let gTok = null;
+const b64u = v => Buffer.from(v).toString("base64").replace(/=+$/, "").replace(/\+/g, "-").replace(/\//g, "_");
+async function gToken(sa) {
+  if (gTok && gTok.who === sa.client_email && gTok.exp > Date.now() + 60e3) return gTok.t;
+  const now = Math.floor(Date.now() / 1000);
+  const head = b64u(JSON.stringify({ alg: "RS256", typ: "JWT" })), claim = b64u(JSON.stringify({ iss: sa.client_email, scope: "https://www.googleapis.com/auth/calendar", aud: "https://oauth2.googleapis.com/token", iat: now, exp: now + 3600 }));
+  const sig = crypto.createSign("RSA-SHA256").update(head + "." + claim).sign(sa.private_key, "base64").replace(/=+$/, "").replace(/\+/g, "-").replace(/\//g, "_");
+  const r = await fetch("https://oauth2.googleapis.com/token", { method: "POST", headers: { "content-type": "application/x-www-form-urlencoded" }, body: "grant_type=urn%3Aietf%3Aparams%3Aoauth%3Agrant-type%3Ajwt-bearer&assertion=" + head + "." + claim + "." + sig });
+  const d = await r.json();
+  if (!d.access_token) throw new Error("google token: " + (d.error_description || d.error || r.status));
+  gTok = { t: d.access_token, exp: Date.now() + (d.expires_in || 3600) * 1000, who: sa.client_email };
+  return gTok.t;
+}
+async function gcal(s, method, path, body) {
+  const sa = await s.get("meta/gcal", { type: "json" });
+  if (!sa) return null;
+  const r = await fetch("https://www.googleapis.com/calendar/v3/calendars/" + encodeURIComponent(CAL_ID) + path, { method, headers: { authorization: "Bearer " + await gToken(sa), "content-type": "application/json" }, body: body ? JSON.stringify(body) : undefined });
+  if (r.status === 204 || r.status === 404 || r.status === 410) return {};
+  const d = await r.json();
+  if (!r.ok) throw new Error("google calendar " + r.status + ": " + (d.error && d.error.message));
+  return d;
+}
+const gEvent = b => {
+  const mins = (SERVICES[b.svc] || { mins: 45 }).mins, t = m => `${b.day}T${hm(m)}:00`;
+  return { summary: `${SVC_NAME[b.svc] || "Klipp"}: ${b.name}`, status: "confirmed", location: ADDRESS, start: { dateTime: t(b.start), timeZone: TZ }, end: { dateTime: t(b.start + mins), timeZone: TZ },
+    description: `Email: ${b.email}\nMessage: ${b.note || "-"}\nBooked on vlblendz-site.netlify.app [vlb]` };
+};
+/* new or moved booking: keep the same calendar event when moving */
+async function gcalPut(s, b, old) {
+  try {
+    const prev = old && await s.get("cal/" + old.id, { type: "json" });
+    let ev = prev && prev.id ? await gcal(s, "PATCH", "/events/" + encodeURIComponent(prev.id), gEvent(b)) : null;
+    if (ev && !ev.id) ev = null; // event was deleted: make a new one
+    if (!ev) ev = await gcal(s, "POST", "/events", gEvent(b));
+    if (!ev) return;
+    await s.setJSON("cal/" + b.id, { id: ev.id, day: b.day });
+    if (old) await s.delete("cal/" + old.id);
+  } catch (e) { console.error("calendar add failed", e.message); }
+}
+async function gcalDrop(s, b) {
+  try {
+    const c = await s.get("cal/" + b.id, { type: "json" });
+    if (!c || !c.id || !(await s.get("meta/gcal", { type: "json" }))) return;
+    await gcal(s, "DELETE", "/events/" + encodeURIComponent(c.id));
+    await s.delete("cal/" + b.id);
+  } catch (e) { console.error("calendar delete failed", e.message); }
+}
 
 /* ---- storage ---- */
 const store = () => getStore({ name: "vlblendz", consistency: "strong" });
@@ -219,6 +270,7 @@ async function place(s, old, f) {
     for (const k of ["xmas", "week"]) { const v = await s.get(`sent/${old.id}_${k}`, { type: "json" }); if (v) await s.setJSON(`sent/${id}_${k}`, v); }
   }
   await logVisit(s, b);
+  await gcalPut(s, b, old);
   return b;
 }
 
@@ -242,6 +294,7 @@ async function freeInfo(s, url) {
 }
 /* remove a booking for good (cancel), freeing its slots and its free fresh-up claim */
 async function retire(s, b) {
+  await gcalDrop(s, b);
   await freeSlots(s, b); await s.delete("booking/" + b.id); await unlogVisit(s, b);
   if (b.svc === "fresh" && b.freeOf) await s.delete("free/" + b.freeOf);
 }
@@ -319,7 +372,7 @@ async function admin(s, req, path, body) {
   if (what === "data" && req.method === "GET") {
     const [bookings, sent, clients, unsub, cal, busy, stats] = await Promise.all([listJSON(s, "booking/"), listJSON(s, "sent/"), listJSON(s, "client/"), listJSON(s, "unsub/"), listJSON(s, "cal/"), s.get("meta/busy", { type: "json" }), listJSON(s, "stats/")]);
     for (const b of Object.values(bookings)) { b.link = manageLink(b); if (b.svc === "content") b.freeLink = freeLink(b); delete b.token; delete b.freeOf; }
-    return json({ bookings: Object.values(bookings), sent, clients, unsub, cal, busy, stats, today: osloNow().day, mail: await mailOn() });
+    return json({ bookings: Object.values(bookings), sent, clients, unsub, cal, busy, stats, today: osloNow().day, mail: await mailOn(), gcal: ((await s.get("meta/gcal", { type: "json" })) || {}).client_email || "" });
   }
   if (req.method !== "POST") return bad("Use POST.", 405);
   const okKey = v => typeof v === "string" && /^[A-Za-z0-9_\-]{1,160}$/.test(v);
@@ -355,6 +408,24 @@ async function admin(s, req, path, body) {
       const by = "hold_" + rand(6), keys = slotKeys(day, start, mins);
       for (const k of keys) await s.setJSON("slot/" + k, { by, label: clip(body.label, 80) });
       return json({ ok: true, slots: keys });
+    }
+    case "calsetup": {
+      /* save the Google service account key, then prove it can write to the calendar */
+      if (body.remove) { await s.delete("meta/gcal"); return json({ ok: true }); }
+      let sa; try { sa = JSON.parse(String(body.key || "")); } catch { return bad("That isn't the JSON key file. Open the downloaded .json file and paste all of it."); }
+      if (!sa.client_email || !sa.private_key) return bad("That JSON is not a service account key.");
+      const keep = { client_email: sa.client_email, private_key: sa.private_key, at: Date.now() };
+      gTok = null;
+      try {
+        const tok = await gToken(keep);
+        const r = await fetch("https://www.googleapis.com/calendar/v3/calendars/" + encodeURIComponent(CAL_ID) + "/events?maxResults=1", { headers: { authorization: "Bearer " + tok } });
+        if (!r.ok) return bad(r.status === 404 || r.status === 403 ? `Key works, but your calendar isn't shared yet. Share it with ${sa.client_email} ("Make changes to events"), then try again.` : "Google said " + r.status + ". Is the Google Calendar API enabled?");
+      } catch (e) { return bad("Google refused that key: " + e.message); }
+      await s.setJSON("meta/gcal", keep);
+      /* add upcoming bookings that aren't on the calendar yet */
+      const today = osloNow().day; let added = 0;
+      for (const b of Object.values(await listJSON(s, "booking/"))) if (b.day >= today && !(await s.get("cal/" + b.id, { type: "json" }))) { await gcalPut(s, b, null); added++; }
+      return json({ ok: true, email: sa.client_email, added });
     }
     case "mailsetup": {
       /* save the Gmail app password, then prove it works by emailing the owner */
