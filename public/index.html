@@ -126,6 +126,7 @@ textarea{resize:vertical;min-height:80px}
 .bk{display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:16px;align-items:center;background:var(--bg);border-radius:12px;padding:14px 18px;border:1px solid var(--line)}
 .bk .when{font-family:Anton,Impact,sans-serif;font-size:22px;white-space:nowrap}
 .bk .who{font-weight:700}
+.olist{display:grid;gap:8px;margin-top:10px}.orow{display:grid;grid-template-columns:minmax(160px,240px) 1fr;gap:12px;align-items:start;background:var(--bg);border:1px solid var(--line);border-radius:12px;padding:10px 14px}.ow{display:grid;gap:2px}.ow span{font-size:13px;color:var(--mute)}.chips{display:flex;flex-wrap:wrap;gap:6px}.chip{font-size:13px}.chip summary{list-style:none;cursor:pointer;border:1px solid var(--line);border-radius:999px;padding:4px 10px;background:var(--card);white-space:nowrap}.chip summary::-webkit-details-marker{display:none}.chip.ok summary{color:#1f7a45;border-color:#bfe3cc}.chip.due summary{color:#b3141b;border-color:#f1c3c5}.chip.off summary{opacity:.55}.chip[open]{flex-basis:100%}.chip .bubble{margin-top:6px;font-size:14px}@media(max-width:600px){.orow{grid-template-columns:1fr}}
 .bk .acts2{display:flex;gap:8px;flex-wrap:wrap;margin-top:10px}.bk .mv{grid-column:1/-1;display:flex;flex-wrap:wrap;gap:10px;align-items:end;border-top:1px dashed var(--line);padding-top:12px}.bk .mv>div{min-width:150px}.bk .mv .chk{display:flex;gap:8px;align-items:center;font-size:14px}.sbtn.warn{color:#b3141b;border-color:#f1c3c5}
 .bk .sub{color:var(--mute);font-size:14px}
 .bk a{color:inherit;white-space:nowrap}
@@ -327,8 +328,8 @@ footer .wrap{display:flex;flex-wrap:wrap;justify-content:space-between;gap:10px}
         <div><label for="mPass">App password (16 letters)</label><input id="mPass" type="password" autocomplete="new-password" placeholder="abcd efgh ijkl mnop"></div>
         <div><button class="btn" type="submit" style="min-height:46px">Save and send a test</button></div>
       </form><p class="msg" id="mMsg"></p></div>
-    <div class="blist" id="outbox"></div>
-    <details class="later"><summary id="laterSum">Coming up</summary><div class="blist" id="later"></div></details>
+    <p class="hint" id="laterSum" style="margin:10px 0 0"></p>
+    <div class="olist" id="outbox"></div>
     <h2 style="margin-top:40px">Find a pre-Christmas time</h2>
     <p class="hint" style="margin:0">When a client replies with a day, enter it here. You get their open times, ready to send.</p>
     <div class="finder">
@@ -501,36 +502,35 @@ const dayDiff=(a,b)=>Math.round((parseYmd(b)-parseYmd(a))/864e5);
 const STOP='';
 const XMAS_ASK='Hva tid ønsker du å freshe opp før jul? Gi meg en preferert dag og dato for timen din så finner jeg fram tider åpne den dagen - SVAR KUN NÅR DU HAR BESTEMT DEG, JEG VENTER';
 function messagesFor(b){
-  const booked=ymd(new Date(b.at)),out=[];
-  out.push({k:'confirm',label:'Confirmation',subj:'Timen din hos VL.Blendz er booket',due:booked,text:`yoo da er du klar for time hos Vanuk (vl.blendz) på ${noDate(b.day,b.start)} og får GRATIS cut før julen`});
+  const booked=ymd(new Date(b.at)),out=[],when=noDate(b.day,b.start);
+  const ctext=b.svc==='fresh'?`Din GRATIS juleklipp er booket: ${when}. Sees!`:b.svc==='content'?`yoo da er du klar for time hos Vanuk (vl.blendz) på ${when} og får GRATIS cut før julen, den 24. når som helst.`:`yoo da er du klar for time hos Vanuk (vl.blendz) på ${when}`;
+  out.push({k:'confirm',label:'Confirmation',due:booked,text:ctext});
   let askDue=booked;
-  if(dayDiff(booked,b.day)>=2){
-    const prev=addDays(b.day,-1);askDue=prev;
-    out.push({k:'remind',label:'Day-before check',subj:'Passer timen din i morgen?',due:prev,text:`yoo! Bare sjekker at timen din i morgen, ${noDate(b.day,b.start)}, fortsatt passer? Hvis du vil ha en annen tid, send meg en DM på Instagram ${IG} så finner vi ut av det`});
-  }
-  if(!b.mkt)return out;
-  out.push({k:'xmas',label:'Christmas time ask',subj:'Fresh opp før jul?',due:askDue,text:XMAS_ASK+STOP});
+  if(dayDiff(booked,b.day)>=2){const prev=addDays(b.day,-1);askDue=prev;out.push({k:'remind',label:'Day-before',due:prev,text:`yoo! Bare sjekker at timen din i morgen, ${when}, fortsatt passer?`})}
+  if(!b.mkt||b.svc==='fresh')return out;
+  out.push({k:'xmas',label:'Christmas ask',due:askDue,text:XMAS_ASK});
   const wk=parseYmd(booked).getFullYear()+'-12-17';
-  if(booked<=wk)out.push({k:'week',label:'1 week to Christmas',subj:'Jul er om 1 uke',due:wk,pic:true,text:`jul er om 1 uke, hva tid tenker du deg? Før det muligens blir full-booket. Passer ingen av tidene mine, send meg en DM på Instagram ${IG}`+STOP});
+  if(booked<=wk)out.push({k:'week',label:'1 week to Xmas',due:wk,pic:true,text:'jul er om 1 uke, hva tid tenker du deg?'});
   return out;
 }
 let OB={list:[],sent:{},clients:{},unsub:{}};
-function msgCard(b,m,key){
-  const isSent=!!OB.sent[key],today=ymd(new Date()),uns=m.k!=='confirm'&&m.k!=='remind'&&OB.unsub[mailKey(b.email)];
-  const tag=uns?'<span class="tag">Unsubscribed: not sent</span>':isSent?'<span class="tag">Sent</span>':m.due<=today?'<span class="tag due">'+(m.due<today?'Sends at the next run':'Sends today')+'</span>':`<span class="tag">${esc(longDate(m.due))}</span>`;
-  return `<div class="msgc ${isSent?'sent':''}"><div class="hd"><b>${esc(b.name)} · ${esc(m.label)}</b><span>${m.pic?'<span class="tag pic">Attach a recent photo</span> ':''}${tag}</span></div>
-  <div class="bubble">${esc(m.text)}</div>
-  <div class="acts"><span class="sbtn" style="border:0;padding:0 6px">To: ${esc(b.email||b.phone||'')}</span><span class="sbtn" style="border:0;padding:0 6px">Subject: ${esc(m.subj||'')}</span><button type="button" class="sbtn ${isSent?'on':''}" data-sent="${esc(key)}">${isSent?'Sent ✓':'Mark as sent'}</button></div></div>`;
-}
+const shortDate=day=>{const d=parseYmd(day);return d.getDate()+' '+MO[d.getMonth()]};
+/* one row per booking; each email is a small status chip (tap a chip to read the text) */
 function renderOutbox(){
-  const today=ymd(new Date()),now=[],later=[];
-  for(const b of OB.list)for(const m of messagesFor(b)){const key=b.id+'_'+m.k;const item={b,m,key};(m.due<=today&&!OB.sent[key]?now:later).push(item)}
-  const byDue=(x,y)=>x.m.due.localeCompare(y.m.due);now.sort(byDue);later.sort(byDue);
-  $('#outbox').innerHTML=now.length?now.map(x=>msgCard(x.b,x.m,x.key)).join(''):'<p class="hint">Nothing to send right now.</p>';
-  $('#later').innerHTML=later.map(x=>msgCard(x.b,x.m,x.key)).join('')||'<p class="hint">Nothing scheduled.</p>';
-  $('#laterSum').textContent=`Coming up and sent (${later.length})`;
+  const today=ymd(new Date());
+  const rows=OB.list.filter(b=>b.day>=addDays(today,-1)).sort((a,b)=>a.day.localeCompare(b.day)||a.start-b.start);
+  let pending=0;
+  const html=rows.map(b=>{
+    const chips=messagesFor(b).map(m=>{
+      const key=b.id+'_'+m.k,sent=OB.sent[key],uns=(m.k==='xmas'||m.k==='week')&&OB.unsub[mailKey(b.email)];
+      let st,cls;
+      if(sent){st='✓';cls='ok'}else if(uns){st='off';cls='off'}else if(m.due<=today){st='next run';cls='due';pending++}else{st=shortDate(m.due);cls=''}
+      return `<details class="chip ${cls}"><summary>${esc(m.label)} · ${esc(st)}</summary><div class="bubble">${esc(m.text)}</div></details>`}).join('');
+    return `<div class="orow"><div class="ow"><b>${esc(b.name)}</b><span>${esc(svcOf(b.svc)?.name||'')} · ${esc(WD[parseYmd(b.day).getDay()])} ${esc(shortDate(b.day))} ${esc(hm(b.start))}</span></div><div class="chips">${chips}</div></div>`}).join('');
+  $('#outbox').innerHTML=html||'<p class="hint">No upcoming bookings.</p>';
+  $('#laterSum').textContent=pending?`${pending} email${pending>1?'s':''} waiting for the next run`:'All due emails are sent';
   const y=new Date().getFullYear(),wk=y+'-12-17',d=dayDiff(today,wk);
-  const pn=$('#photoNote');pn.hidden=!(d>=0&&d<=3&&later.concat(now).some(x=>x.m.k==='week'));
+  const pn=$('#photoNote');pn.hidden=!(d>=0&&d<=3);
   pn.textContent='The 1-week-to-Christmas emails go out on 17 December. I\'ll email you on 15 December asking for a recent photo: reply to that email with it.';
 }
 /* pre-Christmas finder: uses the calendar times the automation syncs to the site */
