@@ -54,13 +54,30 @@ async function mailCreds() {
   return m && m.user && m.pass ? m : null;
 }
 const mailOn = async () => !!(await mailCreds());
-async function sendMail(to, subject, text, link) {
+/* calendar invite (.ics): same UID for the life of a booking, so moves update and cancels remove it in the client's calendar */
+const icsDate = (day, m) => day.replace(/-/g, "") + "T" + hm(m).replace(":", "") + "00";
+const icsEsc = v => String(v ?? "").replace(/\\/g, "\\\\").replace(/;/g, "\\;").replace(/,/g, "\\,").replace(/\r?\n/g, "\\n");
+const OSLO_TZ = ["BEGIN:VTIMEZONE", "TZID:Europe/Oslo", "BEGIN:DAYLIGHT", "TZOFFSETFROM:+0100", "TZOFFSETTO:+0200", "TZNAME:CEST", "DTSTART:19700329T020000", "RRULE:FREQ=YEARLY;BYMONTH=3;BYDAY=-1SU", "END:DAYLIGHT", "BEGIN:STANDARD", "TZOFFSETFROM:+0200", "TZOFFSETTO:+0100", "TZNAME:CET", "DTSTART:19701025T030000", "RRULE:FREQ=YEARLY;BYMONTH=10;BYDAY=-1SU", "END:STANDARD", "END:VTIMEZONE"];
+function ics(b, method, organizer) {
+  const svc = SERVICES[b.svc] || { mins: 45 }, now = new Date().toISOString().replace(/[-:]/g, "").replace(/\.\d+/, "");
+  const lines = ["BEGIN:VCALENDAR", "PRODID:-//VL.Blendz//Booking//NO", "VERSION:2.0", "CALSCALE:GREGORIAN", "METHOD:" + method, ...OSLO_TZ, "BEGIN:VEVENT",
+    `UID:${b.uid || b.id}@vlblendz-site.netlify.app`, "SEQUENCE:" + ((b.seq || 0) + (method === "CANCEL" ? 1 : 0)), "DTSTAMP:" + now,
+    `DTSTART;TZID=Europe/Oslo:${icsDate(b.day, b.start)}`, `DTEND;TZID=Europe/Oslo:${icsDate(b.day, b.start + svc.mins)}`,
+    "SUMMARY:" + icsEsc(`${SVC_NAME[b.svc] || "Klipp"} hos VL.Blendz`),
+    "DESCRIPTION:" + icsEsc(`Endre eller avbestill: ${manageLink(b)}\nInstagram @vl.blendz`),
+    `ORGANIZER;CN=VL.Blendz:mailto:${organizer}`, `ATTENDEE;CN="${String(b.name || "").replace(/["\r\n]/g, "")}";ROLE=REQ-PARTICIPANT;PARTSTAT=ACCEPTED;RSVP=FALSE:mailto:${b.email}`,
+    "STATUS:" + (method === "CANCEL" ? "CANCELLED" : "CONFIRMED"), "TRANSP:OPAQUE", "END:VEVENT", "END:VCALENDAR"];
+  return lines.join("\r\n");
+}
+async function sendMail(to, subject, text, link, cal) {
   const c = await mailCreds();
   if (!c) return null;
   const { user, pass } = c;
   try {
     const t = nodemailer.createTransport({ host: "smtp.gmail.com", port: 465, secure: true, auth: { user, pass } });
-    const info = await t.sendMail({ from: `"VL.Blendz" <${user}>`, to, subject, text: emailText(text, link), html: emailHtml(text, link) });
+    const msg = { from: `"VL.Blendz" <${user}>`, to, subject, text: emailText(text, link), html: emailHtml(text, link) };
+    if (cal) msg.icalEvent = { method: cal.method, filename: cal.method === "CANCEL" ? "avbestilt.ics" : "invite.ics", content: ics(cal.b, cal.method, user) };
+    const info = await t.sendMail(msg);
     return info.messageId || "sent";
   } catch (e) { console.error("email failed", e && e.message); return null; }
 }
@@ -77,7 +94,7 @@ async function sendConfirm(s, b, kind = "new") {
     : kind === "moved" ? `Timen din er flyttet. Ny tid: ${when}. Sees!`
     : `Hei! Vanuk har flyttet timen din til ${when}. Passer ikke det, kan du endre eller avbestille med knappen under, eller sende meg en DM på Instagram @vl.blendz.`;
   const subject = kind === "new" ? (fresh ? "Din gratis juleklipp er booket" : "Timen din hos VL.Blendz er booket") : "Timen din hos VL.Blendz er flyttet";
-  const id = await sendMail(b.email, subject, text, content && kind === "new" ? [FREE_BTN(b), CHANGE(b)] : CHANGE(b));
+  const id = await sendMail(b.email, subject, text, content && kind === "new" ? [FREE_BTN(b), CHANGE(b)] : CHANGE(b), String(b.id).startsWith("test_") ? null : { b, method: "REQUEST" });
   if (id && !String(b.id).startsWith("test_")) await s.setJSON("sent/" + b.id + "_confirm", { at: Date.now(), via: "site", messageId: id });
   return !!id;
 }
@@ -178,7 +195,7 @@ async function place(s, old, f) {
     if (!r.modified) { await Promise.all(got.map(g => s.delete("slot/" + g))); return null; }
     got.push(k);
   }
-  const b = { ...f, id, token: old ? old.token : rand(24), slots: keys, at: Date.now() };
+  const b = { ...f, id, token: old ? old.token : rand(24), slots: keys, at: Date.now(), uid: (old && (old.uid || old.id)) || f.uid || rand(16), seq: old ? (old.seq || 0) + 1 : 0 };
   if (old) { b.movedFrom = old.id; await s.setJSON("moved/" + old.id, { to: id }); }
   await s.setJSON("booking/" + id, b);
   if (old) {
@@ -220,7 +237,7 @@ async function cancel(s, body) {
   if (!b || b.token !== body.token) return bad("Booking not found.", 404);
   await retire(s, b);
   if (b.day >= osloNow().day) {
-    await sendMail(b.email, "Timen din hos VL.Blendz er avbestilt", `Timen din ${noDate(b.day, b.start)} er avbestilt. Vil du booke en ny tid, finner du ledige tider her: ${SITE}`);
+    await sendMail(b.email, "Timen din hos VL.Blendz er avbestilt", `Timen din ${noDate(b.day, b.start)} er avbestilt. Vil du booke en ny tid, finner du ledige tider her: ${SITE}`, null, { b, method: "CANCEL" });
     await notifyOwner("Avbestilling: " + b.name, `${b.name} avbestilte timen ${noDate(b.day, b.start)} på nettsiden.`);
   }
   return json({ ok: true });
@@ -315,7 +332,7 @@ async function admin(s, req, path, body) {
       if (!b) return bad("not found", 404);
       await retire(s, b);
       let emailed = false;
-      if (body.notify && b.day >= osloNow().day) emailed = !!(await sendMail(b.email, "Timen din hos VL.Blendz er avlyst", `Hei ${b.name.split(" ")[0]}! Timen din ${noDate(b.day, b.start)} er dessverre avlyst.${body.reason ? " " + clip(body.reason, 300) : ""} Book en ny tid her: ${SITE} eller send meg en DM på Instagram @vl.blendz.`));
+      if (body.notify && b.day >= osloNow().day) emailed = !!(await sendMail(b.email, "Timen din hos VL.Blendz er avlyst", `Hei ${b.name.split(" ")[0]}! Timen din ${noDate(b.day, b.start)} er dessverre avlyst.${body.reason ? " " + clip(body.reason, 300) : ""} Book en ny tid her: ${SITE} eller send meg en DM på Instagram @vl.blendz.`, null, { b, method: "CANCEL" }));
       return json({ ok: true, emailed });
     }
     case "move": {
