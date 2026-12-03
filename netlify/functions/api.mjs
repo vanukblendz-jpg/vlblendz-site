@@ -77,13 +77,14 @@ function ics(b, method, organizer) {
     "STATUS:" + (method === "CANCEL" ? "CANCELLED" : "CONFIRMED"), "TRANSP:OPAQUE", "END:VEVENT", "END:VCALENDAR"];
   return lines.join("\r\n");
 }
-async function sendMail(to, subject, text, link, cal) {
+async function sendMail(to, subject, text, link, cal, owner) {
   const c = await mailCreds();
   if (!c) return null;
   const { user, pass } = c;
   try {
     const t = nodemailer.createTransport({ host: "smtp.gmail.com", port: 465, secure: true, auth: { user, pass } });
-    const msg = { from: `"VL.Blendz" <${user}>`, to, subject, text: emailText(text, link), html: emailHtml(text, link) };
+    const msg = { from: `"VL.Blendz" <${user}>`, to, subject, text: owner ? text : emailText(text, link), html: emailHtml(text, link) };
+    if (owner) msg.html = msg.html.replace(/<div style="padding:0 20px 20px;font-size:12px[\s\S]*<\/div><\/div>$/, "</div>");
     if (cal) msg.icalEvent = { method: cal.method, filename: cal.method === "CANCEL" ? "avbestilt.ics" : "invite.ics", content: ics(cal.b, cal.method, user) };
     const info = await t.sendMail(msg);
     return info.messageId || "sent";
@@ -108,7 +109,12 @@ async function sendConfirm(s, b, kind = "new") {
   if (id && !String(b.id).startsWith("test_")) await s.setJSON("sent/" + b.id + "_confirm", { at: Date.now(), via: "site", messageId: id });
   return !!id;
 }
-async function notifyOwner(subject, text) { const c = await mailCreds(); if (c) await sendMail(c.user, subject, text); }
+/* alert to the owner only (no unsubscribe footer). Skipped when the owner books with his own email: he gets the customer email anyway */
+async function notifyOwner(subject, text, b) {
+  const c = await mailCreds();
+  if (!c || (b && mailKey(b.email) === mailKey(c.user))) return;
+  await sendMail(c.user, "[Varsel] " + subject, "Bare til deg, kunden ser ikke denne.\n\n" + text, null, null, true);
+}
 
 /* ---- Google Calendar, direct (service account the owner shared his calendar with) ---- */
 const CAL_ID = "vanuk.blendz@gmail.com";
@@ -247,7 +253,7 @@ async function book(s, body) {
   const emailed = await sendConfirm(s, b, old ? "moved" : "new");
   const what = `${SVC_NAME[b.svc] || "Time"}: ${noDate(b.day, b.start)}`;
   await notifyOwner(old ? `Flyttet: ${b.name} – ${noDate(b.day, b.start)}` : `Ny booking: ${b.name} – ${noDate(b.day, b.start)}`,
-    `${old ? `${b.name} flyttet timen sin.\nFør: ${noDate(old.day, old.start)}\nNå: ` : `${b.name} har booket.\n`}${what}\nE-post: ${b.email}${b.note ? `\nMelding: ${b.note}` : ""}\n\nSe alle timer: ${SITE}/owner`);
+    `${old ? `${b.name} flyttet timen sin.\nFør: ${noDate(old.day, old.start)}\nNå: ` : `${b.name} har booket.\n`}${what}\nE-post: ${b.email}${b.note ? `\nMelding: ${b.note}` : ""}\n\nSe alle timer: ${SITE}/owner`, b);
   return json({ booking: publicBooking(b), id: b.id, token: b.token, emailed });
 }
 
@@ -306,7 +312,7 @@ async function cancel(s, body) {
   await retire(s, b); await bump(s, "cancel");
   if (b.day >= osloNow().day) {
     await sendMail(b.email, "Timen din hos VL.Blendz er avbestilt", `Timen din ${noDate(b.day, b.start)} er avbestilt. Vil du booke en ny tid, finner du ledige tider her: ${SITE}`, null, { b, method: "CANCEL" });
-    await notifyOwner(`Avbestilt: ${b.name} – ${noDate(b.day, b.start)}`, `${b.name} avbestilte timen ${noDate(b.day, b.start)} på nettsiden. Tiden er ledig igjen.\n\nSe alle timer: ${SITE}/owner`);
+    await notifyOwner(`Avbestilt: ${b.name} – ${noDate(b.day, b.start)}`, `${b.name} avbestilte timen ${noDate(b.day, b.start)} på nettsiden. Tiden er ledig igjen.\n\nSe alle timer: ${SITE}/owner`, b);
   }
   return json({ ok: true });
 }
