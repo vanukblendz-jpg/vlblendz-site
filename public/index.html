@@ -320,6 +320,13 @@ footer .wrap{display:flex;flex-wrap:wrap;justify-content:space-between;gap:10px}
     <p class="hint" style="margin:0">Only you can see this. Emails go out automatically from your Gmail every 2 hours (08:00–22:00) and are ticked off here when sent.</p>
     <p class="hint" id="calState" style="margin:6px 0 0">Loading…</p>
     <div class="photo" id="photoNote" hidden></div>
+    <div class="msgc" id="mailBox" style="margin-top:14px"><div class="hd"><b>Instant confirmation emails</b><span id="mailState"></span></div>
+      <p class="hint" style="margin:0" id="mailHelp">Turn this on and clients get their confirmation (with a change/cancel button) the second they book. Make an app password at <a href="https://myaccount.google.com/apppasswords" target="_blank" rel="noopener">myaccount.google.com/apppasswords</a> (needs 2-Step Verification), then paste it here. It is stored privately on the site and never shown again.</p>
+      <form id="mailForm" class="finder" style="grid-template-columns:repeat(3,minmax(0,240px));align-items:end;margin-top:6px">
+        <div><label for="mUser">Gmail</label><input id="mUser" type="email" value="vanukblendz@gmail.com" autocomplete="off"></div>
+        <div><label for="mPass">App password (16 letters)</label><input id="mPass" type="password" autocomplete="new-password" placeholder="abcd efgh ijkl mnop"></div>
+        <div><button class="btn" type="submit" style="min-height:46px">Save and send a test</button></div>
+      </form><p class="msg" id="mMsg"></p></div>
     <div class="blist" id="outbox"></div>
     <details class="later"><summary id="laterSum">Coming up</summary><div class="blist" id="later"></div></details>
     <h2 style="margin-top:40px">Find a pre-Christmas time</h2>
@@ -536,7 +543,7 @@ const adminApi=(path,body)=>api('admin/'+path,{body,headers:{'x-admin-key':local
 let ownerReady=false;
 async function ownerLoad(){
   const d=await adminApi('data');
-  OB.list=d.bookings||[];OB.sent=d.sent||{};OB.mail=!!d.mail;OB.clients=d.clients||{};OB.unsub={};
+  OB.list=d.bookings||[];OB.sent=d.sent||{};OB.mail=!!d.mail;$('#mailState').innerHTML=OB.mail?'<span class="tag">On</span>':'<span class="tag due">Off</span>';$('#mailForm').hidden=OB.mail;$('#mailHelp').hidden=OB.mail;OB.clients=d.clients||{};OB.unsub={};
   for(const [k,v] of Object.entries(d.unsub||{}))OB.unsub[k]=true;
   BUSY.days=(d.busy&&d.busy.days)||BUSY.days;
   $('#calState').textContent=d.busy&&d.busy.at?'Calendar times last synced '+new Date(d.busy.at).toLocaleString('en-GB',{weekday:'short',hour:'2-digit',minute:'2-digit'})+'.':'Calendar not synced yet: the automation does this on its next run.';
@@ -548,6 +555,9 @@ function ownerInit(){
   const t=new Date();$('#fDate').min=ymd(t);$('#fDate').max=t.getFullYear()+'-12-23';
   $('#fDate').addEventListener('input',renderFinder);$('#fSvc').addEventListener('change',renderFinder);
   $('#addC').addEventListener('submit',addPast);
+  $('#mailForm').addEventListener('submit',async e=>{e.preventDefault();const m=$('#mMsg'),b=e.submitter||$('#mailForm button');b.disabled=true;m.textContent='Checking with Gmail…';m.className='msg';
+    try{const r=await adminApi('mailsetup',{user:$('#mUser').value.trim(),pass:$('#mPass').value});$('#mPass').value='';m.textContent=r.ok?'Done! A test confirmation was sent to your inbox. New bookings now get their email instantly.':'Saved, but the test email failed. Try again in a minute.';m.className='msg'+(r.ok?'':' err');await ownerLoad()}
+    catch(err){m.textContent=err.message||'Could not save.';m.className='msg err'}b.disabled=false});
   setInterval(()=>{if(location.hash==='#admin'&&IS_OWNER&&!OB.moving)ownerLoad().catch(()=>{})},60000);
 }
 /* client log: keyed by phone number */

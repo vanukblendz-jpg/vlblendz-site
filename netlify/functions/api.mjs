@@ -41,10 +41,17 @@ function emailHtml(text, link) {
   return `<div style="background:#ffffff;font-family:Arial,Helvetica,sans-serif;color:#12305c;max-width:560px;margin:0 auto"><div style="background:#12305c;color:#ffffff;font-weight:bold;font-size:22px;padding:16px 20px">VL.Blendz</div><p style="font-size:16px;line-height:1.5;padding:20px;margin:0;color:#1b2333">${escH(text)}</p>${btn}<div style="padding:0 20px 20px;font-size:12px;color:#7a8394"><p style="margin:0 0 12px">Instagram @vl.blendz · TikTok @vl.blendz</p><a href="${stop}" style="display:inline-block;background:#d8262d;color:#ffffff;text-decoration:none;font-weight:bold;padding:8px 14px;border-radius:6px">Meld meg av</a><p style="margin:12px 0 0">Eller meld deg av her: <a href="${SITE}/#unsubscribe" style="color:#7a8394">${SITE}/#unsubscribe</a></p></div></div>`;
 }
 const emailText = (text, link) => `${text}${link ? `\n\n${link.label}: ${link.href}` : ""}\n\n--\nInstagram @vl.blendz · TikTok @vl.blendz\nMeld meg av: svar STOPP på denne e-posten, eller gå til ${SITE}/#unsubscribe`;
-const mailOn = () => !!(process.env.GMAIL_USER && process.env.GMAIL_APP_PASSWORD);
+/* Gmail login: Netlify env vars if set, otherwise saved from the owner view (meta/mail, never sent back out) */
+async function mailCreds() {
+  if (process.env.GMAIL_USER && process.env.GMAIL_APP_PASSWORD) return { user: process.env.GMAIL_USER, pass: process.env.GMAIL_APP_PASSWORD.replace(/\s+/g, "") };
+  const m = await store().get("meta/mail", { type: "json" });
+  return m && m.user && m.pass ? m : null;
+}
+const mailOn = async () => !!(await mailCreds());
 async function sendMail(to, subject, text, link) {
-  const user = process.env.GMAIL_USER, pass = (process.env.GMAIL_APP_PASSWORD || "").replace(/\s+/g, "");
-  if (!user || !pass) return null;
+  const c = await mailCreds();
+  if (!c) return null;
+  const { user, pass } = c;
   try {
     const t = nodemailer.createTransport({ host: "smtp.gmail.com", port: 465, secure: true, auth: { user, pass } });
     const info = await t.sendMail({ from: `"VL.Blendz" <${user}>`, to, subject, text: emailText(text, link), html: emailHtml(text, link) });
@@ -199,7 +206,7 @@ async function admin(s, req, path, body) {
   if (what === "data" && req.method === "GET") {
     const [bookings, sent, clients, unsub, cal, busy] = await Promise.all([listJSON(s, "booking/"), listJSON(s, "sent/"), listJSON(s, "client/"), listJSON(s, "unsub/"), listJSON(s, "cal/"), s.get("meta/busy", { type: "json" })]);
     for (const b of Object.values(bookings)) { b.link = manageLink(b); delete b.token; }
-    return json({ bookings: Object.values(bookings), sent, clients, unsub, cal, busy, today: osloNow().day, mail: mailOn() });
+    return json({ bookings: Object.values(bookings), sent, clients, unsub, cal, busy, today: osloNow().day, mail: await mailOn() });
   }
   if (req.method !== "POST") return bad("Use POST.", 405);
   const okKey = v => typeof v === "string" && /^[A-Za-z0-9_\-]{1,160}$/.test(v);
@@ -236,9 +243,23 @@ async function admin(s, req, path, body) {
       for (const k of keys) await s.setJSON("slot/" + k, { by, label: clip(body.label, 80) });
       return json({ ok: true, slots: keys });
     }
+    case "mailsetup": {
+      /* save the Gmail app password, then prove it works by emailing the owner */
+      if (body.remove) { await s.delete("meta/mail"); return json({ ok: true }); }
+      const user = clip(body.user, 120).toLowerCase(), pass = String(body.pass || "").replace(/\s+/g, "");
+      if (!emailOk(user) || !/^[a-z]{16}$/i.test(pass)) return bad("Use your Gmail address and the 16-letter app password from Google.");
+      try {
+        const t = nodemailer.createTransport({ host: "smtp.gmail.com", port: 465, secure: true, auth: { user, pass } });
+        await t.verify();
+      } catch (e) { return bad("Gmail refused that app password. Check it, or make a new one at myaccount.google.com/apppasswords."); }
+      await s.setJSON("meta/mail", { user, pass, at: Date.now() });
+      const ok = await sendConfirm(s, { id: "test_" + rand(4), token: "test", day: osloNow().day, start: 720, email: user });
+      return json({ ok });
+    }
     case "testmail": {
-      const ok = await sendConfirm(s, { id: "test_" + rand(4), day: osloNow().day, start: 720, email: String(body.to || process.env.GMAIL_USER || "") });
-      return json({ ok, configured: !!(process.env.GMAIL_USER && process.env.GMAIL_APP_PASSWORD) });
+      const c = await mailCreds();
+      const ok = await sendConfirm(s, { id: "test_" + rand(4), token: "test", day: osloNow().day, start: 720, email: String(body.to || (c && c.user) || "") });
+      return json({ ok, configured: !!c });
     }
     case "cancel": {
       const b = await s.get("booking/" + String(body.id || ""), { type: "json" });
