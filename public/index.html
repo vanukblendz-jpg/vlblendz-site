@@ -126,6 +126,7 @@ textarea{resize:vertical;min-height:80px}
 .bk{display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:16px;align-items:center;background:var(--bg);border-radius:12px;padding:14px 18px;border:1px solid var(--line)}
 .bk .when{font-family:Anton,Impact,sans-serif;font-size:22px;white-space:nowrap}
 .bk .who{font-weight:700}
+.bk .acts2{display:flex;gap:8px;flex-wrap:wrap;margin-top:10px}.bk .mv{grid-column:1/-1;display:flex;flex-wrap:wrap;gap:10px;align-items:end;border-top:1px dashed var(--line);padding-top:12px}.bk .mv>div{min-width:150px}.bk .mv .chk{display:flex;gap:8px;align-items:center;font-size:14px}.sbtn.warn{color:#b3141b;border-color:#f1c3c5}
 .bk .sub{color:var(--mute);font-size:14px}
 .bk a{color:inherit;white-space:nowrap}
 .msgc{background:var(--bg);border:1px solid var(--line);border-radius:12px;padding:14px 18px;display:grid;gap:10px}
@@ -435,6 +436,8 @@ function setMsg(text,err){const m=$('#msg');if(m){m.textContent=text;m.className
 const api=async(path,opt={})=>{const r=await fetch('/api/'+path,{method:opt.body?'POST':'GET',headers:Object.assign({'content-type':'application/json'},opt.headers||{}),body:opt.body?JSON.stringify(opt.body):undefined});let d={};try{d=await r.json()}catch(e){}if(!r.ok){const er=new Error(d.error||'Request failed');er.status=r.status;throw er}return d};
 const MINE_KEY='vlb_booking';
 const myRef=()=>{try{return JSON.parse(localStorage.getItem(MINE_KEY)||'null')}catch(e){return null}};
+/* link from the confirmation email: #b=<id>.<token> opens that booking on this device */
+{const m=/^#b=([a-z0-9]+)\.([a-z0-9]+)$/.exec(location.hash);if(m){localStorage.setItem(MINE_KEY,JSON.stringify({id:m[1],token:m[2]}));history.replaceState(null,'',location.pathname+'#book');window.FROM_LINK=true}}
 
 async function loadAvail(){
   const d=await api('availability');
@@ -533,7 +536,7 @@ const adminApi=(path,body)=>api('admin/'+path,{body,headers:{'x-admin-key':local
 let ownerReady=false;
 async function ownerLoad(){
   const d=await adminApi('data');
-  OB.list=d.bookings||[];OB.sent=d.sent||{};OB.clients=d.clients||{};OB.unsub={};
+  OB.list=d.bookings||[];OB.sent=d.sent||{};OB.mail=!!d.mail;OB.clients=d.clients||{};OB.unsub={};
   for(const [k,v] of Object.entries(d.unsub||{}))OB.unsub[k]=true;
   BUSY.days=(d.busy&&d.busy.days)||BUSY.days;
   $('#calState').textContent=d.busy&&d.busy.at?'Calendar times last synced '+new Date(d.busy.at).toLocaleString('en-GB',{weekday:'short',hour:'2-digit',minute:'2-digit'})+'.':'Calendar not synced yet: the automation does this on its next run.';
@@ -545,7 +548,7 @@ function ownerInit(){
   const t=new Date();$('#fDate').min=ymd(t);$('#fDate').max=t.getFullYear()+'-12-23';
   $('#fDate').addEventListener('input',renderFinder);$('#fSvc').addEventListener('change',renderFinder);
   $('#addC').addEventListener('submit',addPast);
-  setInterval(()=>{if(location.hash==='#admin'&&IS_OWNER)ownerLoad().catch(()=>{})},60000);
+  setInterval(()=>{if(location.hash==='#admin'&&IS_OWNER&&!OB.moving)ownerLoad().catch(()=>{})},60000);
 }
 /* client log: keyed by phone number */
 const mailKey=e=>{let v=String(e||'').trim().toLowerCase();const at=v.indexOf('@');if(at>0&&/@(gmail|googlemail)\.com$/.test(v))v=v.slice(0,at).split('+')[0].replace(/\./g,'')+'@gmail.com';return v.replace(/[^a-z0-9]/g,'_')};
@@ -567,7 +570,11 @@ function visitTag(b){
 function renderBookings(){
   const today=ymd(new Date());
   const list=OB.list.filter(b=>b.day>=today).sort((a,b)=>a.day.localeCompare(b.day)||a.start-b.start);
-  $('#blist').innerHTML=list.length?list.map(b=>`<div class="bk"><div class="when">${esc(WD[parseYmd(b.day).getDay()])} ${esc(hm(b.start))}</div><div><div class="who">${esc(b.name)} · ${esc(svcOf(b.svc)?.name||'')}</div><div class="sub">${esc(longDate(b.day))}${b.note?' · '+esc(b.note):''}</div><div style="margin-top:6px">${visitTag(b)}</div></div><span>${esc(b.email||'')}</span></div>`).join(''):'<p class="hint">No bookings yet. They will appear here as soon as someone books.</p>';
+  const mailNote=OB.mail?'':' (instant email is not set up, so nothing is sent)';
+  $('#blist').innerHTML=list.length?list.map(b=>{
+    const open=OB.moving===b.id,times=[];for(let m=FIRST;m+(svcOf(b.svc)?.mins||45)<=22*60;m+=STEP)times.push(m);
+    const mv=open?`<form class="mv" data-mv="${esc(b.id)}"><div><label>New day</label><input type="date" name="day" value="${esc(b.day)}" min="${ymd(new Date())}" required></div><div><label>New time</label><select name="start">${times.map(m=>`<option value="${m}" ${m===b.start?'selected':''}>${hm(m)}</option>`).join('')}</select></div><label class="chk"><input type="checkbox" name="notify" checked> Email ${esc(b.name.split(' ')[0])} the new time${mailNote}</label><button class="sbtn on" type="submit">Save new time</button><button class="sbtn" type="button" data-mvx="1">Close</button><p class="msg" style="flex-basis:100%;margin:0"></p></form>`:'';
+    return `<div class="bk"><div class="when">${esc(WD[parseYmd(b.day).getDay()])} ${esc(hm(b.start))}</div><div><div class="who">${esc(b.name)} · ${esc(svcOf(b.svc)?.name||'')}</div><div class="sub">${esc(longDate(b.day))}${b.note?' · '+esc(b.note):''}</div><div style="margin-top:6px">${visitTag(b)}</div><div class="acts2"><button type="button" class="sbtn" data-move="${esc(b.id)}">Move</button><button type="button" class="sbtn warn" data-ocancel="${esc(b.id)}">Cancel</button></div></div><span>${esc(b.email||'')}</span>${mv}</div>`}).join(''):'<p class="hint">No bookings yet. They will appear here as soon as someone books.</p>';
 }
 function renderClients(){
   const today=ymd(new Date());
@@ -597,7 +604,23 @@ async function toggleSent(key,btn){
   btn.disabled=false;
 }
 /* events */
+async function ownerCancel(id,btn){
+  const b=OB.list.find(x=>x.id===id);if(!b)return;
+  if(!window.confirm(`Cancel ${b.name}'s booking on ${longDate(b.day)} at ${hm(b.start)}?`))return;
+  const notify=OB.mail&&window.confirm(`Email ${b.name.split(' ')[0]} that it's cancelled?`);
+  btn.disabled=true;btn.textContent='Cancelling…';
+  try{await adminApi('cancel',{id,notify});await ownerLoad()}catch(e){btn.disabled=false;btn.textContent='Could not cancel'}
+}
+async function ownerMove(f){
+  const m=f.querySelector('.msg'),btn=f.querySelector('[type=submit]');btn.disabled=true;m.textContent='Saving…';m.className='msg';
+  try{const r=await adminApi('move',{id:f.dataset.mv,day:f.day.value,start:+f.start.value,notify:f.notify.checked});OB.moving=null;await ownerLoad();if(f.notify.checked&&!r.emailed)alert('Moved. The email could not be sent, so let the client know yourself.')}
+  catch(e){btn.disabled=false;m.textContent=e.message||'Could not move it.';m.className='msg err'}
+}
+document.addEventListener('submit',e=>{const f=e.target.closest('[data-mv]');if(f){e.preventDefault();ownerMove(f)}});
 document.addEventListener('click',e=>{
+  const mvb=e.target.closest('[data-move]');if(mvb){OB.moving=OB.moving===mvb.dataset.move?null:mvb.dataset.move;renderBookings();return}
+  if(e.target.closest('[data-mvx]')){OB.moving=null;renderBookings();return}
+  const oc=e.target.closest('[data-ocancel]');if(oc){ownerCancel(oc.dataset.ocancel,oc);return}
   const g=e.target.closest('[data-cat]');if(g){cat=g.dataset.cat;renderGal();return}
   const o=e.target.closest('[data-svc]');if(o){st.svc=o.dataset.svc;st.time=null;pickDay();render();return}
   const d=e.target.closest('[data-day]');if(d){st.day=d.dataset.day;st.time=null;render();return}
@@ -649,10 +672,11 @@ $('#unsubForm').addEventListener('submit',async e=>{
 (async()=>{
   const note=$('#notice');
   const ref=myRef();
-  if(ref){try{const r=await api('mine?id='+encodeURIComponent(ref.id)+'&token='+encodeURIComponent(ref.token));st.mine=r.booking;if(!r.booking)localStorage.removeItem(MINE_KEY)}catch(e){}}
+  if(ref){try{const r=await api('mine?id='+encodeURIComponent(ref.id)+'&token='+encodeURIComponent(ref.token));st.mine=r.booking;if(!r.booking)localStorage.removeItem(MINE_KEY);else if(r.booking.id!==ref.id)localStorage.setItem(MINE_KEY,JSON.stringify({id:r.booking.id,token:ref.token}))}catch(e){}}
   try{await loadAvail();note.hidden=true}
   catch(e){note.hidden=false;note.textContent='Could not load live availability. Refresh to try again.'}
   pickDay();render();
+  if(window.FROM_LINK){if(!st.mine){note.hidden=false;note.textContent='That booking has already been cancelled or changed. Pick a new time below.'}setTimeout(()=>$('#book').scrollIntoView({behavior:'smooth'}),100)}
   setInterval(()=>{if(!st.busy&&!document.hidden)loadAvail().then(()=>{renderDays();renderSlots();renderTicket()}).catch(()=>{})},30000);
 })();
 }

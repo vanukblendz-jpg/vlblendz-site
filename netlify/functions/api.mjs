@@ -34,22 +34,36 @@ const NWD = ["søndag", "mandag", "tirsdag", "onsdag", "torsdag", "fredag", "lø
 const NMO = ["januar", "februar", "mars", "april", "mai", "juni", "juli", "august", "september", "oktober", "november", "desember"];
 const noDate = (day, m) => { const [, mo, d] = day.split("-").map(Number); return `${NWD[weekday(day)]} ${d}. ${NMO[mo - 1]} kl. ${hm(m)}`; };
 const escH = v => String(v ?? "").replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
-function emailHtml(text) {
+const manageLink = b => `${SITE}/#b=${b.id}.${b.token}`;
+function emailHtml(text, link) {
   const stop = "mailto:vanukblendz@gmail.com?subject=STOPP";
-  return `<div style="background:#ffffff;font-family:Arial,Helvetica,sans-serif;color:#12305c;max-width:560px;margin:0 auto"><div style="background:#12305c;color:#ffffff;font-weight:bold;font-size:22px;padding:16px 20px">VL.Blendz</div><p style="font-size:16px;line-height:1.5;padding:20px;margin:0;color:#1b2333">${escH(text)}</p><div style="padding:0 20px 20px;font-size:12px;color:#7a8394"><p style="margin:0 0 12px">Instagram @vl.blendz · TikTok @vl.blendz</p><a href="${stop}" style="display:inline-block;background:#d8262d;color:#ffffff;text-decoration:none;font-weight:bold;padding:8px 14px;border-radius:6px">Meld meg av</a><p style="margin:12px 0 0">Eller meld deg av her: <a href="${SITE}/#unsubscribe" style="color:#7a8394">${SITE}/#unsubscribe</a></p></div></div>`;
+  const btn = link ? `<p style="padding:0 20px 20px;margin:0"><a href="${link.href}" style="display:inline-block;background:#12305c;color:#ffffff;text-decoration:none;font-weight:bold;padding:12px 18px;border-radius:8px">${escH(link.label)}</a></p>` : "";
+  return `<div style="background:#ffffff;font-family:Arial,Helvetica,sans-serif;color:#12305c;max-width:560px;margin:0 auto"><div style="background:#12305c;color:#ffffff;font-weight:bold;font-size:22px;padding:16px 20px">VL.Blendz</div><p style="font-size:16px;line-height:1.5;padding:20px;margin:0;color:#1b2333">${escH(text)}</p>${btn}<div style="padding:0 20px 20px;font-size:12px;color:#7a8394"><p style="margin:0 0 12px">Instagram @vl.blendz · TikTok @vl.blendz</p><a href="${stop}" style="display:inline-block;background:#d8262d;color:#ffffff;text-decoration:none;font-weight:bold;padding:8px 14px;border-radius:6px">Meld meg av</a><p style="margin:12px 0 0">Eller meld deg av her: <a href="${SITE}/#unsubscribe" style="color:#7a8394">${SITE}/#unsubscribe</a></p></div></div>`;
 }
-const emailText = text => `${text}\n\n--\nInstagram @vl.blendz · TikTok @vl.blendz\nMeld meg av: svar STOPP på denne e-posten, eller gå til ${SITE}/#unsubscribe`;
-async function sendConfirm(s, b) {
+const emailText = (text, link) => `${text}${link ? `\n\n${link.label}: ${link.href}` : ""}\n\n--\nInstagram @vl.blendz · TikTok @vl.blendz\nMeld meg av: svar STOPP på denne e-posten, eller gå til ${SITE}/#unsubscribe`;
+const mailOn = () => !!(process.env.GMAIL_USER && process.env.GMAIL_APP_PASSWORD);
+async function sendMail(to, subject, text, link) {
   const user = process.env.GMAIL_USER, pass = (process.env.GMAIL_APP_PASSWORD || "").replace(/\s+/g, "");
-  if (!user || !pass) return false;
-  const text = `yoo da er du klar for time hos Vanuk (vl.blendz) på ${noDate(b.day, b.start)} og får GRATIS cut før julen`;
+  if (!user || !pass) return null;
   try {
     const t = nodemailer.createTransport({ host: "smtp.gmail.com", port: 465, secure: true, auth: { user, pass } });
-    const info = await t.sendMail({ from: `"VL.Blendz" <${user}>`, to: b.email, subject: "Timen din hos VL.Blendz er booket", text: emailText(text), html: emailHtml(text) });
-    if (!String(b.id).startsWith("test_")) await s.setJSON("sent/" + b.id + "_confirm", { at: Date.now(), via: "site", messageId: info.messageId || "" });
-    return true;
-  } catch (e) { console.error("confirm email failed", e && e.message); return false; }
+    const info = await t.sendMail({ from: `"VL.Blendz" <${user}>`, to, subject, text: emailText(text, link), html: emailHtml(text, link) });
+    return info.messageId || "sent";
+  } catch (e) { console.error("email failed", e && e.message); return null; }
 }
+const CHANGE = b => ({ label: "Endre eller avbestill timen", href: manageLink(b) });
+/* kind: "new" (booked), "moved" (client moved it), "owner-moved" */
+async function sendConfirm(s, b, kind = "new") {
+  const when = noDate(b.day, b.start);
+  const text = kind === "new" ? `yoo da er du klar for time hos Vanuk (vl.blendz) på ${when} og får GRATIS cut før julen`
+    : kind === "moved" ? `Timen din er flyttet. Ny tid: ${when}. Sees!`
+    : `Hei! Vanuk har flyttet timen din til ${when}. Passer ikke det, kan du endre eller avbestille med knappen under, eller sende meg en DM på Instagram @vl.blendz.`;
+  const subject = kind === "new" ? "Timen din hos VL.Blendz er booket" : "Timen din hos VL.Blendz er flyttet";
+  const id = await sendMail(b.email, subject, text, CHANGE(b));
+  if (id && !String(b.id).startsWith("test_")) await s.setJSON("sent/" + b.id + "_confirm", { at: Date.now(), via: "site", messageId: id });
+  return !!id;
+}
+async function notifyOwner(subject, text) { if (process.env.GMAIL_USER) await sendMail(process.env.GMAIL_USER, subject, text); }
 
 /* ---- storage ---- */
 const store = () => getStore({ name: "vlblendz", consistency: "strong" });
@@ -110,34 +124,63 @@ async function book(s, body) {
 
   /* moving an existing booking? */
   let old = null;
-  if (body.id && body.token) { old = await s.get("booking/" + body.id, { type: "json" }); if (!old || old.token !== body.token) old = null; }
+  if (body.id && body.token) old = await findMine(s, body.id, body.token);
 
-  const id = rand(10), keys = slotKeys(day, start, svc.mins), got = [];
+  const b = await place(s, old, { day, start, svc: body.svc, name, email, note, terms: "v1", film: body.svc === "content", mkt: true, firstClaim: !!body.firstClaim });
+  if (!b) return bad("Someone just took that time. Please pick another.", 409);
+  const emailed = await sendConfirm(s, b, old ? "moved" : "new");
+  return json({ booking: publicBooking(b), id: b.id, token: b.token, emailed });
+}
+
+/* take the slots, save the booking, retire the old one if moving. Returns null if a slot is taken. */
+async function place(s, old, f) {
+  const svc = SERVICES[f.svc], id = rand(10), keys = slotKeys(f.day, f.start, svc.mins), got = [];
   for (const k of keys) {
     const cur = await s.get("slot/" + k, { type: "json" });
     if (cur && old && cur.by === old.id) { await s.setJSON("slot/" + k, { by: id }); got.push(k); continue; }
     const r = await s.setJSON("slot/" + k, { by: id }, { onlyIfNew: true });
-    if (!r.modified) { await Promise.all(got.map(g => s.delete("slot/" + g))); return bad("Someone just took that time. Please pick another.", 409); }
+    if (!r.modified) { await Promise.all(got.map(g => s.delete("slot/" + g))); return null; }
     got.push(k);
   }
-  const b = { id, token: old ? old.token : rand(24), day, start, svc: body.svc, name, email, note, slots: keys, at: Date.now(), terms: "v1", film: body.svc === "content", mkt: true, firstClaim: !!body.firstClaim };
+  const b = { ...f, id, token: old ? old.token : rand(24), slots: keys, at: Date.now() };
+  if (old) { b.movedFrom = old.id; await s.setJSON("moved/" + old.id, { to: id }); }
   await s.setJSON("booking/" + id, b);
-  if (old) { await freeSlots(s, { ...old, slots: old.slots.filter(k => !keys.includes(k)) }); await s.delete("booking/" + old.id); await unlogVisit(s, old); }
+  if (old) {
+    await freeSlots(s, { ...old, slots: old.slots.filter(k => !keys.includes(k)) });
+    await s.delete("booking/" + old.id); await unlogVisit(s, old);
+    /* Christmas follow-ups already sent for the old booking count for the new one */
+    for (const k of ["xmas", "week"]) { const v = await s.get(`sent/${old.id}_${k}`, { type: "json" }); if (v) await s.setJSON(`sent/${id}_${k}`, v); }
+  }
   await logVisit(s, b);
-  const emailed = await sendConfirm(s, b);
-  return json({ booking: publicBooking(b), id, token: b.token, emailed });
+  return b;
+}
+
+/* find a client's booking by id + token, following moves so old email links keep working */
+async function findMine(s, id, token) {
+  id = String(id || "");
+  for (let i = 0; i < 12 && /^[a-z0-9]{1,20}$/.test(id); i++) {
+    const b = await s.get("booking/" + id, { type: "json" });
+    if (b) return b.token === token ? b : null;
+    const m = await s.get("moved/" + id, { type: "json" });
+    if (!m) return null; id = m.to;
+  }
+  return null;
 }
 
 async function cancel(s, body) {
-  const b = await s.get("booking/" + String(body.id || ""), { type: "json" });
+  const b = await findMine(s, body.id, body.token);
   if (!b || b.token !== body.token) return bad("Booking not found.", 404);
   await freeSlots(s, b); await s.delete("booking/" + b.id); await unlogVisit(s, b);
+  if (b.day >= osloNow().day) {
+    await sendMail(b.email, "Timen din hos VL.Blendz er avbestilt", `Timen din ${noDate(b.day, b.start)} er avbestilt. Vil du booke en ny tid, finner du ledige tider her: ${SITE}`);
+    await notifyOwner("Avbestilling: " + b.name, `${b.name} avbestilte timen ${noDate(b.day, b.start)} på nettsiden.`);
+  }
   return json({ ok: true });
 }
 
 async function mine(s, url) {
-  const b = await s.get("booking/" + (url.searchParams.get("id") || ""), { type: "json" });
-  if (!b || b.token !== url.searchParams.get("token")) return json({ booking: null });
+  const b = await findMine(s, url.searchParams.get("id"), url.searchParams.get("token"));
+  if (!b) return json({ booking: null });
   return json({ booking: publicBooking(b) });
 }
 
@@ -155,8 +198,8 @@ async function admin(s, req, path, body) {
   const [, , what] = path.split("/"); // admin/<what>
   if (what === "data" && req.method === "GET") {
     const [bookings, sent, clients, unsub, cal, busy] = await Promise.all([listJSON(s, "booking/"), listJSON(s, "sent/"), listJSON(s, "client/"), listJSON(s, "unsub/"), listJSON(s, "cal/"), s.get("meta/busy", { type: "json" })]);
-    for (const b of Object.values(bookings)) delete b.token;
-    return json({ bookings: Object.values(bookings), sent, clients, unsub, cal, busy, today: osloNow().day });
+    for (const b of Object.values(bookings)) { b.link = manageLink(b); delete b.token; }
+    return json({ bookings: Object.values(bookings), sent, clients, unsub, cal, busy, today: osloNow().day, mail: mailOn() });
   }
   if (req.method !== "POST") return bad("Use POST.", 405);
   const okKey = v => typeof v === "string" && /^[A-Za-z0-9_\-]{1,160}$/.test(v);
@@ -201,7 +244,23 @@ async function admin(s, req, path, body) {
       const b = await s.get("booking/" + String(body.id || ""), { type: "json" });
       if (!b) return bad("not found", 404);
       await freeSlots(s, b); await s.delete("booking/" + b.id); await unlogVisit(s, b);
-      return json({ ok: true });
+      let emailed = false;
+      if (body.notify && b.day >= osloNow().day) emailed = !!(await sendMail(b.email, "Timen din hos VL.Blendz er avlyst", `Hei ${b.name.split(" ")[0]}! Timen din ${noDate(b.day, b.start)} er dessverre avlyst.${body.reason ? " " + clip(body.reason, 300) : ""} Book en ny tid her: ${SITE} eller send meg en DM på Instagram @vl.blendz.`));
+      return json({ ok: true, emailed });
+    }
+    case "move": {
+      /* owner moves a booking: any grid time, only clashes with other bookings are refused */
+      const old = await s.get("booking/" + String(body.id || ""), { type: "json" });
+      if (!old) return bad("not found", 404);
+      const day = String(body.day || ""), start = +body.start, svc = SERVICES[old.svc];
+      if (!/^\d{4}-\d{2}-\d{2}$/.test(day) || !Number.isInteger(start) || (start - FIRST) % STEP || start < FIRST || start + svc.mins > 24 * 60) return bad("Pick a valid day and time.");
+      const { id: _i, token: _t, slots: _s, at: _a, movedFrom: _m, link: _l, ...keep } = old;
+      const b = await place(s, old, { ...keep, day, start });
+      if (!b) return bad("That time clashes with another booking.", 409);
+      let emailed = false;
+      if (body.notify) emailed = await sendConfirm(s, b, "owner-moved");
+      else await s.setJSON("sent/" + b.id + "_confirm", { at: Date.now(), via: "owner-silent" });
+      return json({ ok: true, id: b.id, emailed });
     }
   }
   return bad("Unknown action.", 404);
