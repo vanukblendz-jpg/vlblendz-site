@@ -397,9 +397,11 @@ const st={svc:'cut',day:null,time:null,taken:new Set(),mine:null,busy:false,done
  $('#sg').innerHTML=`<rect x="0" y="-60" width="100" height="320" fill="#fff"/>`+g}
 
 const svcOf=id=>SERVICES.find(s=>s.id===id);
-const slotKeys=(day,start,mins)=>{const k=[];for(let m=start;m<start+mins;m+=STEP)k.push(day+'_'+hm(m).replace(':',''));return k};
+const slotKeys=(day,start,mins)=>{const k=[];for(let m=start-((start%15)+15)%15;m<start+mins;m+=15)k.push(day+'_'+hm(m).replace(':',''));return k};
+const gridOf=svc=>svc==='content'?120:STEP;
+const firstOn=(svc,from)=>{const g=gridOf(svc);return from+((((OPEN-from)%g)+g)%g)};
 function nowMins(day){const t=new Date();return ymd(t)===day?t.getHours()*60+t.getMinutes():-1}
-function startsFor(day,mins){const out=[],busy=busyFor(day);for(let m=FIRST;m+mins<=LAST;m+=STEP){if(busy.some(([a,b])=>m<b&&m+mins>a))continue;const free=slotKeys(day,m,mins).every(k=>!st.taken.has(k));out.push({m,ok:free&&m>nowMins(day)+30})}return out}
+function startsFor(day,mins){const out=[],busy=busyFor(day),g=gridOf(st.svc);for(let m=firstOn(st.svc,FIRST);m+mins<=LAST;m+=g){if(busy.some(([a,b])=>m<b&&m+mins>a))continue;const free=slotKeys(day,m,mins).every(k=>!st.taken.has(k));out.push({m,ok:free&&m>nowMins(day)+30})}return out}
 function freeCount(day){return startsFor(day,svcOf(st.svc).mins).filter(s=>s.ok).length}
 
 function renderSvc(){$('#svc').innerHTML=SERVICES.filter(s=>freshMode()?s.id==='fresh':!s.hidden).map(s=>`<button type="button" class="opt" data-svc="${s.id}" aria-pressed="${s.id===st.svc}"><div class="t"><span class="nm">${s.name}${s.limited?' <em class="lim">LIMITED</em>':''}</span><span>${s.price?s.price+' kr,-':'FREE'}</span></div><div class="dur">≈ ${s.mins>=60?s.mins/60+' hrs':s.mins+' min'}</div><div class="d">${s.desc}</div></button>`).join('')}
@@ -538,7 +540,7 @@ function renderFinder(){
   const svc=svcOf($('#fSvc').value),d=parseYmd(v),y=d.getFullYear(),nice=`${NWD[d.getDay()]} ${d.getDate()}. ${NMO[d.getMonth()]}`;
   if(v>=y+'-12-24'){out.innerHTML='<p class="hint">That is on or after 24 December. Pick an earlier day.</p>';return}
   const synced=BUSY.days&&typeof BUSY.days[v]==='string',busy=busyFor(v),now=nowMins(v),free=[];
-  for(let m=synced?OPEN:FIRST;m+svc.mins<=LAST;m+=STEP){if(m<=now+30)continue;if(busy.some(([a,b])=>m<b&&m+svc.mins>a))continue;if(slotKeys(v,m,svc.mins).some(k=>st.taken.has(k)))continue;free.push(hm(m))}
+  for(let m=firstOn(svc.id,synced?OPEN:FIRST);m+svc.mins<=LAST;m+=gridOf(svc.id)){if(m<=now+30)continue;if(busy.some(([a,b])=>m<b&&m+svc.mins>a))continue;if(slotKeys(v,m,svc.mins).some(k=>st.taken.has(k)))continue;free.push(hm(m))}
   const list=free.slice(0,8);
   const text=list.length?`Ledige tider ${nice}: ${list.join(', ')}. Svar med tiden som passer! Passer ingen av dem, send meg en DM på Instagram ${IG}`:`${nice} er dessverre fullbooket. Send meg en DM på Instagram ${IG} så finner vi en annen dag`;
   out.innerHTML=`<div class="msgc"><div class="bubble">${esc(text)}</div><div class="acts"><button type="button" class="sbtn" data-copy="${esc(text)}">Copy reply</button></div><p class="hint" style="margin:0">${synced?'Checked against your vanuk.blendz calendar (synced every 2 hours) and site bookings.':'This day is past the synced calendar range, so it uses site bookings and your regular hours.'}</p></div>`;
@@ -587,7 +589,7 @@ function renderBookings(){
   const list=OB.list.filter(b=>b.day>=today).sort((a,b)=>a.day.localeCompare(b.day)||a.start-b.start);
   const mailNote=OB.mail?'':' (instant email is not set up, so nothing is sent)';
   $('#blist').innerHTML=list.length?list.map(b=>{
-    const open=OB.moving===b.id,times=[];for(let m=FIRST;m+(svcOf(b.svc)?.mins||45)<=22*60;m+=STEP)times.push(m);
+    const open=OB.moving===b.id,times=[];for(let m=firstOn(b.svc,FIRST);m+(svcOf(b.svc)?.mins||45)<=22*60;m+=gridOf(b.svc))times.push(m);
     const mv=open?`<form class="mv" data-mv="${esc(b.id)}"><div><label>New day</label><input type="date" name="day" value="${esc(b.day)}" min="${ymd(new Date())}" required></div><div><label>New time</label><select name="start">${times.map(m=>`<option value="${m}" ${m===b.start?'selected':''}>${hm(m)}</option>`).join('')}</select></div><label class="chk"><input type="checkbox" name="notify" checked> Email ${esc(b.name.split(' ')[0])} the new time${mailNote}</label><button class="sbtn on" type="submit">Save new time</button><button class="sbtn" type="button" data-mvx="1">Close</button><p class="msg" style="flex-basis:100%;margin:0"></p></form>`:'';
     return `<div class="bk"><div class="when">${esc(WD[parseYmd(b.day).getDay()])} ${esc(hm(b.start))}</div><div><div class="who">${esc(b.name)} · ${esc(svcOf(b.svc)?.name||'')}</div><div class="sub">${esc(longDate(b.day))}${b.note?' · '+esc(b.note):''}</div><div style="margin-top:6px">${visitTag(b)}</div><div class="acts2"><button type="button" class="sbtn" data-move="${esc(b.id)}">Move</button><button type="button" class="sbtn warn" data-ocancel="${esc(b.id)}">Cancel</button></div></div><span>${esc(b.email||'')}</span>${mv}</div>`}).join(''):'<p class="hint">No bookings yet. They will appear here as soon as someone books.</p>';
 }

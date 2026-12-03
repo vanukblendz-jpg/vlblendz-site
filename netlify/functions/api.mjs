@@ -9,7 +9,11 @@ const TZ = "Europe/Oslo";
 
 const pad = n => String(n).padStart(2, "0");
 const hm = m => pad(Math.floor(m / 60)) + ":" + pad(m % 60);
-const slotKeys = (day, start, mins) => { const k = []; for (let m = start; m < start + mins; m += STEP) k.push(day + "_" + hm(m).replace(":", "")); return k; };
+/* taken time is stored in 15-minute chunks, so 45-min and 2-hour grids can't overlap unnoticed */
+const CHUNK = 15;
+const slotKeys = (day, start, mins) => { const k = []; for (let m = start - ((start % CHUNK) + CHUNK) % CHUNK; m < start + mins; m += CHUNK) k.push(day + "_" + hm(m).replace(":", "")); return k; };
+const gridOf = svc => svc === "content" ? 120 : STEP;
+const onGrid = (svc, start) => (((start - OPEN) % gridOf(svc)) + gridOf(svc)) % gridOf(svc) === 0;
 const emailOk = e => /^[^\s@]+@[^\s@]+\.[a-z]{2,}$/i.test(e);
 const mailKey = e => { let v = String(e || "").trim().toLowerCase(); const at = v.indexOf("@"); if (at > 0 && /@(gmail|googlemail)\.com$/.test(v)) v = v.slice(0, at).split("+")[0].replace(/\./g, "") + "@gmail.com"; return v.replace(/[^a-z0-9]/g, "_"); };
 const rand = n => { const a = new Uint8Array(n); crypto.getRandomValues(a); return Array.from(a, b => "abcdefghijklmnopqrstuvwxyz0123456789"[b % 36]).join(""); };
@@ -133,7 +137,7 @@ async function book(s, body) {
   const now = osloNow(), diff = dayDiff(now.day, day);
   if (diff < 0 || diff > 75) return bad("That day can't be booked.");
   if (!svc.days.includes(weekday(day))) return bad("That service isn't offered that day.");
-  if ((start - FIRST) % STEP || start < FIRST || start + svc.mins > LAST) return bad("That time isn't available.");
+  if (!onGrid(body.svc, start) || start < FIRST || start + svc.mins > LAST) return bad("That time isn't available.");
   if (diff === 0 && start <= now.mins + 30) return bad("That time has passed.");
   const busy = await s.get("meta/busy", { type: "json" });
   if (busyFor(busy, day).some(([a, z]) => start < z && start + svc.mins > a)) return bad("That time isn't available.", 409);
@@ -276,7 +280,7 @@ async function admin(s, req, path, body) {
       /* block a time (e.g. a Christmas fresh-up booked by email) */
       const day = String(body.day || ""), start = +body.start, mins = +body.mins || STEP;
       if (!/^\d{4}-\d{2}-\d{2}$/.test(day) || !Number.isInteger(start)) return bad("day/start");
-      const by = "hold_" + rand(6), keys = slotKeys(day, start - ((start - FIRST) % STEP + STEP) % STEP, mins + ((start - FIRST) % STEP + STEP) % STEP);
+      const by = "hold_" + rand(6), keys = slotKeys(day, start, mins);
       for (const k of keys) await s.setJSON("slot/" + k, { by, label: clip(body.label, 80) });
       return json({ ok: true, slots: keys });
     }
@@ -292,6 +296,14 @@ async function admin(s, req, path, body) {
       await s.setJSON("meta/mail", { user, pass, at: Date.now() });
       const ok = await sendConfirm(s, { id: "test_" + rand(4), token: "test", day: osloNow().day, start: 720, email: user });
       return json({ ok });
+    }
+    case "reslot": {
+      const all = await listJSON(s, "booking/"), want = new Map();
+      for (const b of Object.values(all)) { const keys = slotKeys(b.day, b.start, SERVICES[b.svc].mins); for (const k of keys) want.set(k, b.id); if (keys.join() !== (b.slots || []).join()) await s.setJSON("booking/" + b.id, { ...b, slots: keys }); }
+      const { blobs } = await s.list({ prefix: "slot/" }); let removed = 0, added = 0;
+      for (const x of blobs) { const k = x.key.slice(5), v = await s.get(x.key, { type: "json" }); if (!want.has(k) && !(v && String(v.by).startsWith("hold_"))) { await s.delete(x.key); removed++; } }
+      for (const [k, id] of want) { await s.setJSON("slot/" + k, { by: id }); added++; }
+      return json({ ok: true, removed, added });
     }
     case "testmail": {
       const c = await mailCreds();
@@ -311,7 +323,7 @@ async function admin(s, req, path, body) {
       const old = await s.get("booking/" + String(body.id || ""), { type: "json" });
       if (!old) return bad("not found", 404);
       const day = String(body.day || ""), start = +body.start, svc = SERVICES[old.svc];
-      if (!/^\d{4}-\d{2}-\d{2}$/.test(day) || !Number.isInteger(start) || (start - FIRST) % STEP || start < FIRST || start + svc.mins > 24 * 60) return bad("Pick a valid day and time.");
+      if (!/^\d{4}-\d{2}-\d{2}$/.test(day) || !Number.isInteger(start) || !onGrid(old.svc, start) || start < FIRST || start + svc.mins > 24 * 60) return bad("Pick a valid day and time.");
       const { id: _i, token: _t, slots: _s, at: _a, movedFrom: _m, link: _l, ...keep } = old;
       const b = await place(s, old, { ...keep, day, start });
       if (!b) return bad("That time clashes with another booking.", 409);
