@@ -507,7 +507,7 @@ function messagesFor(b){
   out.push({k:'confirm',label:'Confirmation',due:booked,text:ctext});
   let askDue=booked;
   if(dayDiff(booked,b.day)>=2){const prev=addDays(b.day,-1);askDue=prev;out.push({k:'remind',label:'Day-before',due:prev,text:`yoo! Bare sjekker at timen din i morgen, ${when}, fortsatt passer?`})}
-  if(!b.mkt||b.svc==='fresh')return out;
+  if(!b.mkt||b.svc!=='content')return out;
   out.push({k:'xmas',label:'Christmas ask',due:askDue,text:XMAS_ASK});
   const wk=parseYmd(booked).getFullYear()+'-12-17';
   if(booked<=wk)out.push({k:'week',label:'1 week to Xmas',due:wk,pic:true,text:'jul er om 1 uke, hva tid tenker du deg?'});
