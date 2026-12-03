@@ -4,6 +4,7 @@
   "type": "module",
   "description": "VL.Blendz booking site: static page plus a Netlify Function backed by Netlify Blobs.",
   "dependencies": {
-    "@netlify/blobs": "^11.1.12"
+    "@netlify/blobs": "^11.1.12",
+    "nodemailer": "^10.6.3"
   }
 }

@@ -10,3 +10,5 @@ Static page (`public/`) plus one Netlify Function (`netlify/functions/api.mjs`) 
 ## API
 Public: `GET /api/availability`, `GET /api/mine?id&token`, `POST /api/book`, `POST /api/cancel`, `POST /api/unsubscribe`.
 Owner (header `X-Admin-Key`): `GET /api/admin/data`, `POST /api/admin/{busy,sent,cal,client,unsub,hold,cancel}`.
+
+Instant confirmation emails: set `GMAIL_USER` (vanukblendz@gmail.com) and `GMAIL_APP_PASSWORD` (a Google app password) in Netlify. Without them, the scheduled automation sends confirmations instead.

@@ -1,4 +1,5 @@
 import { getStore } from "@netlify/blobs";
+import nodemailer from "nodemailer";
 
 /* ---- shared rules (keep in step with public/index.html) ---- */
 const STEP = 45, OPEN = 12 * 60, CLOSE = 16 * 60, FIRST = OPEN - STEP * 5, LAST = 22 * 60;
@@ -24,6 +25,30 @@ function busyFor(busy, day) {
   const v = busy && busy.days && busy.days[day];
   if (typeof v === "string") return v ? v.split(",").map(x => x.split("-").map(Number)) : [];
   return weekday(day) === 0 ? [[0, 1440]] : [[0, OPEN], [CLOSE, 1440]];
+}
+
+
+/* ---- instant confirmation email (needs GMAIL_USER + GMAIL_APP_PASSWORD in Netlify) ---- */
+const SITE = "https://vlblendz-site.netlify.app";
+const NWD = ["søndag", "mandag", "tirsdag", "onsdag", "torsdag", "fredag", "lørdag"];
+const NMO = ["januar", "februar", "mars", "april", "mai", "juni", "juli", "august", "september", "oktober", "november", "desember"];
+const noDate = (day, m) => { const [, mo, d] = day.split("-").map(Number); return `${NWD[weekday(day)]} ${d}. ${NMO[mo - 1]} kl. ${hm(m)}`; };
+const escH = v => String(v ?? "").replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+function emailHtml(text) {
+  const stop = "mailto:vanukblendz@gmail.com?subject=STOPP";
+  return `<div style="background:#ffffff;font-family:Arial,Helvetica,sans-serif;color:#12305c;max-width:560px;margin:0 auto"><div style="background:#12305c;color:#ffffff;font-weight:bold;font-size:22px;padding:16px 20px">VL.Blendz</div><p style="font-size:16px;line-height:1.5;padding:20px;margin:0;color:#1b2333">${escH(text)}</p><div style="padding:0 20px 20px;font-size:12px;color:#7a8394"><p style="margin:0 0 12px">Instagram @vl.blendz · TikTok @vl.blendz</p><a href="${stop}" style="display:inline-block;background:#d8262d;color:#ffffff;text-decoration:none;font-weight:bold;padding:8px 14px;border-radius:6px">Meld meg av</a><p style="margin:12px 0 0">Eller meld deg av her: <a href="${SITE}/#unsubscribe" style="color:#7a8394">${SITE}/#unsubscribe</a></p></div></div>`;
+}
+const emailText = text => `${text}\n\n--\nInstagram @vl.blendz · TikTok @vl.blendz\nMeld meg av: svar STOPP på denne e-posten, eller gå til ${SITE}/#unsubscribe`;
+async function sendConfirm(s, b) {
+  const user = process.env.GMAIL_USER, pass = (process.env.GMAIL_APP_PASSWORD || "").replace(/\s+/g, "");
+  if (!user || !pass) return false;
+  const text = `yoo da er du klar for time hos Vanuk (vl.blendz) på ${noDate(b.day, b.start)} og får GRATIS cut før julen`;
+  try {
+    const t = nodemailer.createTransport({ host: "smtp.gmail.com", port: 465, secure: true, auth: { user, pass } });
+    const info = await t.sendMail({ from: `"VL.Blendz" <${user}>`, to: b.email, subject: "Timen din hos VL.Blendz er booket", text: emailText(text), html: emailHtml(text) });
+    if (!String(b.id).startsWith("test_")) await s.setJSON("sent/" + b.id + "_confirm", { at: Date.now(), via: "site", messageId: info.messageId || "" });
+    return true;
+  } catch (e) { console.error("confirm email failed", e && e.message); return false; }
 }
 
 /* ---- storage ---- */
@@ -99,7 +124,8 @@ async function book(s, body) {
   await s.setJSON("booking/" + id, b);
   if (old) { await freeSlots(s, { ...old, slots: old.slots.filter(k => !keys.includes(k)) }); await s.delete("booking/" + old.id); await unlogVisit(s, old); }
   await logVisit(s, b);
-  return json({ booking: publicBooking(b), id, token: b.token });
+  const emailed = await sendConfirm(s, b);
+  return json({ booking: publicBooking(b), id, token: b.token, emailed });
 }
 
 async function cancel(s, body) {
@@ -166,6 +192,10 @@ async function admin(s, req, path, body) {
       const by = "hold_" + rand(6), keys = slotKeys(day, start - ((start - FIRST) % STEP + STEP) % STEP, mins + ((start - FIRST) % STEP + STEP) % STEP);
       for (const k of keys) await s.setJSON("slot/" + k, { by, label: clip(body.label, 80) });
       return json({ ok: true, slots: keys });
+    }
+    case "testmail": {
+      const ok = await sendConfirm(s, { id: "test_" + rand(4), day: osloNow().day, start: 720, email: String(body.to || process.env.GMAIL_USER || "") });
+      return json({ ok, configured: !!(process.env.GMAIL_USER && process.env.GMAIL_APP_PASSWORD) });
     }
     case "cancel": {
       const b = await s.get("booking/" + String(body.id || ""), { type: "json" });
