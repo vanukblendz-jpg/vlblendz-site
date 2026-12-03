@@ -342,13 +342,6 @@ footer .wrap{display:flex;flex-wrap:wrap;justify-content:space-between;gap:10px}
       <form id="gcalForm" style="display:grid;gap:8px;margin-top:6px"><label for="gKey">Service account key (.json)</label><textarea id="gKey" rows="4" autocomplete="off" spellcheck="false" placeholder='{"type": "service_account", ...}'></textarea><button class="sbtn" type="submit" style="justify-self:start">Connect calendar</button></form><p class="msg" id="gMsg"></p></div>
     <p class="hint" id="laterSum" style="margin:10px 0 0"></p>
     <div class="olist" id="outbox"></div>
-    <h2 style="margin-top:40px">Find a pre-Christmas time</h2>
-    <p class="hint" style="margin:0">When a client replies with a day, enter it here. You get their open times, ready to send.</p>
-    <div class="finder">
-      <div><label for="fDate">Day they asked for</label><input id="fDate" type="date"></div>
-      <div><label for="fSvc">Service</label><select id="fSvc"></select></div>
-    </div>
-    <div id="fOut"></div>
     <h2 style="margin-top:40px">All bookings</h2>
     <div class="blist" id="blist"></div>
     <h2 style="margin-top:40px">Client log</h2>
@@ -571,18 +564,6 @@ function renderOutbox(){
   const pn=$('#photoNote');pn.hidden=!(d>=0&&d<=3);
   pn.textContent='The 1-week-to-Christmas emails go out on 17 December. I\'ll email you on 15 December asking for a recent photo: reply to that email with it.';
 }
-/* pre-Christmas finder: uses the calendar times the automation syncs to the site */
-function renderFinder(){
-  const v=$('#fDate').value,out=$('#fOut');
-  if(!v){out.innerHTML='';return}
-  const svc=svcOf($('#fSvc').value),d=parseYmd(v),y=d.getFullYear(),nice=`${NWD[d.getDay()]} ${d.getDate()}. ${NMO[d.getMonth()]}`;
-  if(v>=y+'-12-24'){out.innerHTML='<p class="hint">That is on or after 24 December. Pick an earlier day.</p>';return}
-  const synced=BUSY.days&&typeof BUSY.days[v]==='string',busy=busyFor(v),now=nowMins(v),free=[];
-  for(let m=firstOn(svc.id,synced?OPEN:FIRST);m+svc.mins<=LAST;m+=gridOf(svc.id)){if(m<=now+30)continue;if(busy.some(([a,b])=>m<b&&m+svc.mins>a))continue;if(slotKeys(v,m,svc.mins).some(k=>st.taken.has(k)))continue;free.push(hm(m))}
-  const list=free.slice(0,8);
-  const text=list.length?`Ledige tider ${nice}: ${list.join(', ')}. Svar med tiden som passer! Passer ingen av dem, send meg en DM på Instagram ${IG}`:`${nice} er dessverre fullbooket. Send meg en DM på Instagram ${IG} så finner vi en annen dag`;
-  out.innerHTML=`<div class="msgc"><div class="bubble">${esc(text)}</div><div class="acts"><button type="button" class="sbtn" data-copy="${esc(text)}">Copy reply</button></div><p class="hint" style="margin:0">${synced?'Checked against your vanuk.blendz calendar (synced every 2 hours) and site bookings.':'This day is past the synced calendar range, so it uses site bookings and your regular hours.'}</p></div>`;
-}
 const ADMIN_KEY='vlb_admin';
 const adminApi=(path,body)=>api('admin/'+path,{body,headers:{'x-admin-key':localStorage.getItem(ADMIN_KEY)||''}});
 let ownerReady=false;
@@ -618,16 +599,13 @@ async function ownerLoad(){
   for(const [k,v] of Object.entries(d.unsub||{}))OB.unsub[k]=true;
   BUSY.days=(d.busy&&d.busy.days)||BUSY.days;
   $('#calState').textContent=d.busy&&d.busy.at?'Calendar times last synced '+new Date(d.busy.at).toLocaleString('en-GB',{weekday:'short',hour:'2-digit',minute:'2-digit'})+'.':'Calendar not synced yet: the automation does this on its next run.';
-  OB.stats=d.stats||{};$('#gcalState').innerHTML=d.gcal?'<span class="tag">On</span>':'<span class="tag due">Off</span>';$('#gcalForm').hidden=!!d.gcal;$('#gcalHelp').textContent=d.gcal?'On: bookings go straight into your calendar.':$('#gcalHelp').textContent;renderKpis();renderOutbox();renderBookings();renderClients();renderFinder();
+  OB.stats=d.stats||{};$('#gcalState').innerHTML=d.gcal?'<span class="tag">On</span>':'<span class="tag due">Off</span>';$('#gcalForm').hidden=!!d.gcal;$('#gcalHelp').textContent=d.gcal?'On: bookings go straight into your calendar.':$('#gcalHelp').textContent;renderKpis();renderOutbox();renderBookings();renderClients();
 }
 function ownerInit(){
   if(!window.GCAL_INIT){window.GCAL_INIT=1;$('#gcalForm').addEventListener('submit',async e=>{e.preventDefault();const m=$('#gMsg');m.textContent='Checking with Google…';m.className='msg';
     try{const r=await adminApi('calsetup',{key:$('#gKey').value.trim()});$('#gKey').value='';m.textContent=`Connected! ${r.added} upcoming booking${r.added===1?'':'s'} added to your calendar.`;await ownerLoad()}
     catch(err){m.textContent=err.message||'Could not connect.';m.className='msg err'}})}
   if(ownerReady)return;ownerReady=true;
-  $('#fSvc').innerHTML=SERVICES.map(s=>`<option value="${s.id}">${esc(s.name)} (${s.mins} min)</option>`).join('');
-  const t=new Date();$('#fDate').min=ymd(t);$('#fDate').max=t.getFullYear()+'-12-23';
-  $('#fDate').addEventListener('input',renderFinder);$('#fSvc').addEventListener('change',renderFinder);
   $('#addC').addEventListener('submit',addPast);
   $('#mailForm').addEventListener('submit',async e=>{e.preventDefault();const m=$('#mMsg'),b=e.submitter||$('#mailForm button');b.disabled=true;m.textContent='Checking with Gmail…';m.className='msg';
     try{const r=await adminApi('mailsetup',{user:$('#mUser').value.trim(),pass:$('#mPass').value});$('#mPass').value='';m.textContent=r.ok?'Done! A test confirmation was sent to your inbox. New bookings now get their email instantly.':'Saved, but the test email failed. Try again in a minute.';m.className='msg'+(r.ok?'':' err');await ownerLoad()}
