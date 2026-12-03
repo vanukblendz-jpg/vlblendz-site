@@ -35,6 +35,10 @@ function busyFor(busy, day) {
 
 /* ---- instant confirmation email (needs GMAIL_USER + GMAIL_APP_PASSWORD in Netlify) ---- */
 const SITE = "https://vlblendz-site.netlify.app";
+const ADDRESS = "Ordfører Tveteraas gate 1";
+const MAP = "https://www.google.com/maps/search/?api=1&query=" + encodeURIComponent(ADDRESS + ", Norway");
+const MAP_BTN = { label: "Vis vei", href: MAP };
+const osloDayOf = ms => new Intl.DateTimeFormat("en-CA", { timeZone: TZ, year: "numeric", month: "2-digit", day: "2-digit" }).format(new Date(ms));
 const NWD = ["søndag", "mandag", "tirsdag", "onsdag", "torsdag", "fredag", "lørdag"];
 const NMO = ["januar", "februar", "mars", "april", "mai", "juni", "juli", "august", "september", "oktober", "november", "desember"];
 const noDate = (day, m) => { const [, mo, d] = day.split("-").map(Number); return `${NWD[weekday(day)]} ${d}. ${NMO[mo - 1]} kl. ${hm(m)}`; };
@@ -44,7 +48,7 @@ function emailHtml(text, link) {
   const stop = "mailto:vanukblendz@gmail.com?subject=STOPP";
   const links = (Array.isArray(link) ? link : link ? [link] : []);
   const btn = links.length ? `<p style="padding:0 20px 20px;margin:0">${links.map((l, i) => `<a href="${l.href}" style="display:inline-block;margin:0 8px 8px 0;background:${i === 0 && l.main ? "#d8262d" : "#12305c"};color:#ffffff;text-decoration:none;font-weight:bold;padding:12px 18px;border-radius:8px">${escH(l.label)}</a>`).join("")}</p>` : "";
-  return `<div style="background:#ffffff;font-family:Arial,Helvetica,sans-serif;color:#12305c;max-width:560px;margin:0 auto"><div style="background:#12305c;color:#ffffff;font-weight:bold;font-size:22px;padding:16px 20px">VL.Blendz</div><p style="font-size:16px;line-height:1.5;padding:20px;margin:0;color:#1b2333">${escH(text)}</p>${btn}<div style="padding:0 20px 20px;font-size:12px;color:#7a8394"><p style="margin:0 0 12px">Instagram @vl.blendz · TikTok @vl.blendz</p><a href="${stop}" style="display:inline-block;background:#d8262d;color:#ffffff;text-decoration:none;font-weight:bold;padding:8px 14px;border-radius:6px">Meld meg av</a><p style="margin:12px 0 0">Eller meld deg av her: <a href="${SITE}/#unsubscribe" style="color:#7a8394">${SITE}/#unsubscribe</a></p></div></div>`;
+  return `<div style="background:#ffffff;font-family:Arial,Helvetica,sans-serif;color:#12305c;max-width:560px;margin:0 auto"><div style="background:#12305c;color:#ffffff;font-weight:bold;font-size:22px;padding:16px 20px">VL.Blendz</div><p style="font-size:16px;line-height:1.5;padding:20px;margin:0;color:#1b2333;white-space:pre-line">${escH(text)}</p>${btn}<div style="padding:0 20px 20px;font-size:12px;color:#7a8394"><p style="margin:0 0 12px">Instagram @vl.blendz · TikTok @vl.blendz</p><a href="${stop}" style="display:inline-block;background:#d8262d;color:#ffffff;text-decoration:none;font-weight:bold;padding:8px 14px;border-radius:6px">Meld meg av</a><p style="margin:12px 0 0">Eller meld deg av her: <a href="${SITE}/#unsubscribe" style="color:#7a8394">${SITE}/#unsubscribe</a></p></div></div>`;
 }
 const emailText = (text, link) => `${text}${(Array.isArray(link) ? link : link ? [link] : []).map(l => `\n\n${l.label}: ${l.href}`).join("")}\n\n--\nInstagram @vl.blendz · TikTok @vl.blendz\nMeld meg av: svar STOPP på denne e-posten, eller gå til ${SITE}/#unsubscribe`;
 /* Gmail login: Netlify env vars if set, otherwise saved from the owner view (meta/mail, never sent back out) */
@@ -64,8 +68,8 @@ function ics(b, method, organizer) {
     `UID:${b.uid || b.id}@vlblendz-site.netlify.app`, "SEQUENCE:" + ((b.seq || 0) + (method === "CANCEL" ? 1 : 0)), "DTSTAMP:" + now,
     `DTSTART;TZID=Europe/Oslo:${icsDate(b.day, b.start)}`, `DTEND;TZID=Europe/Oslo:${icsDate(b.day, b.start + svc.mins)}`,
     "SUMMARY:" + icsEsc(`${SVC_NAME[b.svc] || "Klipp"} hos VL.Blendz`),
-    "DESCRIPTION:" + icsEsc(`Endre eller avbestill: ${manageLink(b)}\nInstagram @vl.blendz`),
-    `ORGANIZER;CN=VL.Blendz:mailto:${organizer}`, `ATTENDEE;CN="${String(b.name || "").replace(/["\r\n]/g, "")}";ROLE=REQ-PARTICIPANT;PARTSTAT=ACCEPTED;RSVP=FALSE:mailto:${b.email}`,
+    "DESCRIPTION:" + icsEsc(`Endre eller avbestill: ${manageLink(b)}\nInstagram @vl.blendz`), "LOCATION:" + icsEsc(ADDRESS),
+    ...(method === "PUBLISH" ? [] : [`ORGANIZER;CN=VL.Blendz:mailto:${organizer}`, `ATTENDEE;CN="${String(b.name || "").replace(/["\r\n]/g, "")}";ROLE=REQ-PARTICIPANT;PARTSTAT=ACCEPTED;RSVP=FALSE:mailto:${b.email}`]),
     "STATUS:" + (method === "CANCEL" ? "CANCELLED" : "CONFIRMED"), "TRANSP:OPAQUE", "END:VEVENT", "END:VCALENDAR"];
   return lines.join("\r\n");
 }
@@ -87,14 +91,15 @@ const FREE_BTN = b => ({ label: "Book din GRATIS juleklipp", href: freeLink(b), 
 /* kind: "new" (booked), "moved" (client moved it), "owner-moved" */
 async function sendConfirm(s, b, kind = "new") {
   const when = noDate(b.day, b.start), content = b.svc === "content", fresh = b.svc === "fresh";
-  const text = kind === "new"
+  let text = kind === "new"
       ? (fresh ? `Din GRATIS juleklipp er booket: ${when}. Sees!`
         : content ? `yoo da er du klar for time hos Vanuk (vl.blendz) på ${when} og får GRATIS cut før julen, den 24. når som helst. Book tid for din gratis klipp med knappen under, når det passer deg.`
         : `yoo da er du klar for time hos Vanuk (vl.blendz) på ${when}`)
     : kind === "moved" ? `Timen din er flyttet. Ny tid: ${when}. Sees!`
     : `Hei! Vanuk har flyttet timen din til ${when}. Passer ikke det, kan du endre eller avbestille med knappen under, eller sende meg en DM på Instagram @vl.blendz.`;
+  text += `\n\nAdresse: ${ADDRESS}`;
   const subject = kind === "new" ? (fresh ? "Din gratis juleklipp er booket" : "Timen din hos VL.Blendz er booket") : "Timen din hos VL.Blendz er flyttet";
-  const id = await sendMail(b.email, subject, text, content && kind === "new" ? [FREE_BTN(b), CHANGE(b)] : CHANGE(b), String(b.id).startsWith("test_") ? null : { b, method: "REQUEST" });
+  const id = await sendMail(b.email, subject, text, content && kind === "new" ? [FREE_BTN(b), CHANGE(b), MAP_BTN] : [CHANGE(b), MAP_BTN], String(b.id).startsWith("test_") ? null : { b, method: "REQUEST" });
   if (id && !String(b.id).startsWith("test_")) await s.setJSON("sent/" + b.id + "_confirm", { at: Date.now(), via: "site", messageId: id });
   return !!id;
 }
@@ -249,6 +254,47 @@ async function mine(s, url) {
   return json({ booking: publicBooking(b) });
 }
 
+/* add-to-calendar file for the client's own booking */
+async function icsFile(s, url) {
+  const b = await findMine(s, url.searchParams.get("id"), url.searchParams.get("token"));
+  if (!b) return bad("Booking not found.", 404);
+  return new Response(ics(b, "PUBLISH", "vanukblendz@gmail.com"), { headers: { "content-type": "text/calendar; charset=utf-8", "content-disposition": 'attachment; filename="vlblendz.ics"', "cache-control": "no-store" } });
+}
+
+/* "lost your link?": email the client the links to their upcoming bookings (same answer either way) */
+async function resend(s, body) {
+  const email = clip(body.email, 120).toLowerCase();
+  if (!emailOk(email)) return bad("Enter a valid email.");
+  const mk = mailKey(email), last = await s.get("resend/" + mk, { type: "json" });
+  if (last && Date.now() - last.at < 10 * 60e3) return json({ ok: true });
+  const today = osloNow().day;
+  const mine = Object.values(await listJSON(s, "booking/")).filter(b => mailKey(b.email) === mk && b.day >= today).sort((a, b) => (a.day + hm(a.start)).localeCompare(b.day + hm(b.start)));
+  if (!mine.length) return json({ ok: true });
+  await s.setJSON("resend/" + mk, { at: Date.now() });
+  const lines = mine.map(b => `${SVC_NAME[b.svc] || "Time"}: ${noDate(b.day, b.start)}`).join("\n");
+  const btns = mine.map(b => ({ label: mine.length > 1 ? `Endre/avbestill ${noDate(b.day, b.start)}` : "Endre eller avbestill timen", href: manageLink(b) }));
+  await sendMail(mine[0].email, "Dine timer hos VL.Blendz", `Her er timene dine:\n${lines}\n\nAdresse: ${ADDRESS}`, [...btns, MAP_BTN]);
+  return json({ ok: true });
+}
+
+/* reminders, run every hour by the scheduled function: day before at 20:00, morning of at 09:00 */
+async function remind(s) {
+  const now = osloNow(), sent = new Set(Object.keys(await listJSON(s, "sent/"))), out = { evening: 0, morning: 0 };
+  for (const b of Object.values(await listJSON(s, "booking/"))) {
+    if (String(b.id).startsWith("test_")) continue;
+    const when = noDate(b.day, b.start);
+    if (now.mins >= 20 * 60 && dayDiff(now.day, b.day) === 1 && !sent.has(b.id + "_remind") && Date.now() - (b.at || 0) > 6 * 3600e3) {
+      const id = await sendMail(b.email, "Påminnelse: timen din i morgen", `yoo! Påminnelse om timen din i morgen, ${when}, hos Vanuk (vl.blendz).\n\nAdresse: ${ADDRESS}\n\nPasser det ikke lenger, kan du endre eller avbestille med knappen under, eller sende meg en DM på Instagram @vl.blendz.`, [CHANGE(b), MAP_BTN]);
+      if (id) { await s.setJSON("sent/" + b.id + "_remind", { at: Date.now(), via: "site", messageId: id }); out.evening++; }
+    }
+    if (now.mins >= 9 * 60 && b.day === now.day && b.start > now.mins + 30 && !sent.has(b.id + "_morning") && osloDayOf(b.at || 0) < now.day) {
+      const id = await sendMail(b.email, `Timen din er i dag kl. ${hm(b.start)}`, `God morgen! Sees i dag kl. ${hm(b.start)}.\n\nAdresse: ${ADDRESS}\n\nBlir du forsinket, send meg en DM på Instagram @vl.blendz. Jeg holder timen i 15 min.`, [MAP_BTN, CHANGE(b)]);
+      if (id) { await s.setJSON("sent/" + b.id + "_morning", { at: Date.now(), via: "site", messageId: id }); out.morning++; }
+    }
+  }
+  return json({ ok: true, ...out });
+}
+
 async function unsubscribe(s, body) {
   const email = clip(body.email, 120).toLowerCase();
   if (!emailOk(email)) return bad("Enter a valid email.");
@@ -329,8 +375,10 @@ async function admin(s, req, path, body) {
       let n = 0;
       for (const b of Object.values(all)) if (b.day < cut) { await s.delete("booking/" + b.id); for (const k of Object.keys(sent)) if (k.startsWith(b.id + "_")) await s.delete("sent/" + k); n++; }
       for (const [k, c] of Object.entries(clients)) { const last = Object.values(c.visits || {}).sort().pop() || c.firstDay || ""; if (!last || last < cut) { if (c.first === "before" && !last && (c.at === undefined || c.at > Date.now() - 183 * 864e5)) continue; await s.delete("client/" + k); n++; } }
+      for (const [k, v] of Object.entries(await listJSON(s, "resend/"))) if (!v.at || v.at < Date.now() - 864e5) await s.delete("resend/" + k);
       return json({ ok: true, removed: n, before: cut });
     }
+    case "remind": return await remind(s);
     case "testmail": {
       const c = await mailCreds();
       const ok = await sendConfirm(s, { id: "test_" + rand(4), token: "test", day: osloNow().day, start: 720, email: String(body.to || (c && c.user) || "") });
@@ -374,6 +422,8 @@ export default async (req) => {
     if (path === "free" && req.method === "GET") return await freeInfo(s, url);
     if (path === "book" && req.method === "POST") return await book(s, body);
     if (path === "cancel" && req.method === "POST") return await cancel(s, body);
+    if (path === "ics" && req.method === "GET") return await icsFile(s, url);
+    if (path === "resend" && req.method === "POST") return await resend(s, body);
     if (path === "unsubscribe" && req.method === "POST") return await unsubscribe(s, body);
     if (path.startsWith("admin/")) return await admin(s, req, "x/" + path, body);
     return bad("Not found.", 404);

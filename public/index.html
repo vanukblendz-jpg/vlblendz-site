@@ -189,7 +189,11 @@ footer a{color:#fff}
 .grid img{width:100%;height:100%;object-fit:cover;object-position:center;display:block;transition:transform .4s}
 .grid figure:hover img{transform:scale(1.03)}
 .grid figcaption{position:absolute;left:12px;bottom:12px;background:#fff;color:var(--shop);font-weight:700;padding:6px 12px;border-radius:999px}
-.info{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:28px}
+.info{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:28px}
+.info a{color:inherit}
+.cal{display:flex;flex-wrap:wrap;gap:8px;justify-content:center;margin-top:14px}.cal .sbtn{display:inline-flex;text-decoration:none}
+.fix{margin:6px 0 0;font-size:14px;color:var(--ink)}.fix button{font:inherit;font-weight:700;background:none;border:0;color:var(--red);text-decoration:underline;cursor:pointer;padding:0 0 0 6px}
+@media(max-width:900px){.info{grid-template-columns:repeat(2,minmax(0,1fr))}}
 .info h3{font-family:Anton,Impact,sans-serif;font-weight:400;font-size:24px;margin:0 0 6px}
 .info p{margin:0;color:var(--mute)}
 footer{background:var(--shop);color:#cdd8ea;font-size:14px}
@@ -269,10 +273,10 @@ footer .wrap{display:flex;flex-wrap:wrap;justify-content:space-between;gap:10px}
         <h2><span class="num">4</span>Your details</h2>
         <form id="form" class="fields" novalidate>
           <div><label for="name">Name</label><input id="name" autocomplete="name" placeholder="Jordan Lee" required></div>
-          <div><label for="email">Email (for your confirmation)</label><input id="email" type="email" inputmode="email" autocomplete="email" placeholder="navn@gmail.com" required></div>
+          <div><label for="email">Email (for your confirmation)</label><input id="email" type="email" inputmode="email" autocomplete="email" placeholder="navn@gmail.com" required><p class="fix" id="emailFix" hidden></p></div>
           <div class="full"><label for="note">Anything needed on top? (optional)</label><textarea id="note" placeholder="E.g. mid fade, take 2 cm off the top, keep the curls…"></textarea></div>
           <div class="full agree">
-            <label class="chk"><input type="checkbox" id="tTerms"><span>I accept the <a href="#terms" id="openTerms">booking terms and privacy notice</a>, including emails about this booking (confirmation and a reminder).</span></label>
+            <label class="chk"><input type="checkbox" id="tTerms"><span>I accept the <a href="#terms" id="openTerms">booking terms and privacy notice</a>, including emails about this booking (confirmation and reminders).</span></label>
             <label class="chk" id="filmRow" hidden><input type="checkbox" id="tFilm"><span>Content cut: I agree to be filmed and photographed, and that VL.Blendz may post it on Instagram and TikTok. Under 18? A parent agrees on your behalf.</span></label>
             <label class="chk"><input type="checkbox" id="tFollow"><span>I agree to get follow-up emails from VL.Blendz, including Christmas offers. Every email has an unsubscribe button.</span></label>
             <label class="chk first"><input type="checkbox" id="tFirst"><span><b>First time at VL.Blendz?</b> Tick this and see what you get.</span></label>
@@ -293,7 +297,7 @@ footer .wrap{display:flex;flex-wrap:wrap;justify-content:space-between;gap:10px}
             <h4>Filming (content cuts only)</h4>
             <p>If you book a content cut, you agree to be filmed and photographed during the cut and that VL.Blendz may post it on Instagram and TikTok. If you later want a post taken down, message me and I'll remove it.</p>
             <h4>Emails</h4>
-            <p>By booking you agree to emails about your booking (confirmation and a reminder the day before) and to follow-up emails from VL.Blendz, including Christmas offers. Every email has an unsubscribe button: press it, or reply STOPP, and you won't get any more follow-ups, offers or news. Emails about a booking you make later are still sent.</p>
+            <p>By booking you agree to emails about your booking (confirmation, a reminder the evening before and one on the morning of) and to follow-up emails from VL.Blendz, including Christmas offers. Every email has an unsubscribe button: press it, or reply STOPP, and you won't get any more follow-ups, offers or news. Emails about a booking you make later are still sent.</p>
             <h4>Your information</h4>
             <ul>
               <li><b>What:</b> your name, email address, booking details and the note you write.</li>
@@ -313,6 +317,7 @@ footer .wrap{display:flex;flex-wrap:wrap;justify-content:space-between;gap:10px}
 </main>
 
 <section class="band" id="unsubBox" hidden><div class="wrap" style="max-width:560px"><h2 style="font-size:34px">Unsubscribe</h2><p class="hint">Enter your email and you won't get any more follow-ups, offers or news from VL.Blendz. Emails about bookings you make later are still sent.</p><form id="unsubForm" style="display:grid;gap:12px;margin-top:12px"><div><label for="uEmail">Email</label><input id="uEmail" type="email" autocomplete="email" required></div><button class="btn" type="submit">Unsubscribe</button></form><p class="msg" id="uMsg"></p><p class="hint" style="margin-top:14px">Can't use this form? Reply STOPP to any email from VL.Blendz and you'll be unsubscribed within an hour. <a href="#">Back to booking</a></p></div></section>
+<section class="band" id="findBox" hidden><div class="wrap" style="max-width:560px"><h2 style="font-size:34px">Find my booking</h2><p class="hint">Enter the email you booked with. I'll email you the link to see, move or cancel your booking.</p><form id="findForm" style="display:grid;gap:12px;margin-top:12px"><div><label for="fEmail">Email</label><input id="fEmail" type="email" inputmode="email" autocomplete="email" required></div><button class="btn" type="submit">Email me my link</button></form><p class="msg" id="fMsg"></p><p class="hint" style="margin-top:14px">No email after a few minutes? Check spam, or DM me on Instagram @vl.blendz. <a href="#">Back to booking</a></p></div></section>
 <section class="band" id="privBox" hidden><div class="wrap" style="max-width:560px"><h2 style="font-size:34px">Owner view</h2><p class="hint">Enter your owner key to see bookings, emails and the client log. This device remembers it until you sign out.</p><form id="keyForm" style="display:grid;gap:12px;margin-top:12px"><div><label for="kVal">Owner key</label><input id="kVal" type="password" autocomplete="current-password" required></div><button class="btn" type="submit">Unlock</button></form><p class="msg" id="kMsg"></p><p class="hint" style="margin-top:14px"><a href="#">Back to booking</a></p></div></section>
 <section class="band owner" id="ownerBox" hidden>
   <div class="wrap">
@@ -359,11 +364,12 @@ footer .wrap{display:flex;flex-wrap:wrap;justify-content:space-between;gap:10px}
   <div class="wrap info">
     <div><h3>Mon–Sat, 12–16</h3><p>Haircuts Monday to Thursday, content cuts Friday and Saturday. Closed Sundays.</p></div>
     <div><h3>Running late?</h3><p>I'll hold your chair for 15 minutes. After that the slot may go to a walk-in.</p></div>
-    <div><h3>Change of plans</h3><p>Cancel or move your booking right here, any time before your slot.</p></div>
+    <div><h3>Change of plans</h3><p>Cancel or move your booking right here, any time before your slot. Lost the email? <a href="#find">Get your link again</a>.</p></div>
+    <div><h3>Where</h3><p><a href="https://www.google.com/maps/search/?api=1&amp;query=Ordf%C3%B8rer%20Tveteraas%20gate%201%2C%20Norway" target="_blank" rel="noopener">Ordfører Tveteraas gate 1</a><br>Tap for directions.</p></div>
   </div>
 </section>
 
-<footer class="band" style="padding-block:22px"><div class="wrap"><span>VL.Blendz · Mon–Sat 12:00–16:00 · Sun closed </span><span class="soc"><a href="https://www.instagram.com/vl.blendz/">Instagram @vl.blendz</a><a href="https://www.tiktok.com/@vl.blendz">TikTok @vl.blendz</a></span></div></footer>
+<footer class="band" style="padding-block:22px"><div class="wrap"><span>VL.Blendz · Ordfører Tveteraas gate 1 · Mon–Sat 12:00–16:00 · Sun closed · <a href="#find" style="color:inherit">Find my booking</a></span><span class="soc"><a href="https://www.instagram.com/vl.blendz/">Instagram @vl.blendz</a><a href="https://www.tiktok.com/@vl.blendz">TikTok @vl.blendz</a></span></div></footer>
 
 <script>
 {
@@ -390,6 +396,26 @@ const BUSY={days:null};
 /* busy minutes for a day, from the synced calendar; outside the synced range, the regular hours */
 function busyFor(day){const v=BUSY.days&&BUSY.days[day];if(typeof v==='string')return v?v.split(',').map(x=>x.split('-').map(Number)):[];return parseYmd(day).getDay()===0?[[0,1440]]:[[0,OPEN],[CLOSE,1440]]}
 const FIRST=OPEN-STEP*5,LAST=22*60;
+const ADDRESS='Ordfører Tveteraas gate 1',MAP='https://www.google.com/maps/search/?api=1&query='+encodeURIComponent(ADDRESS+', Norway');
+/* add-to-calendar + directions buttons for the client's own booking */
+function calBtns(b){
+  const ref=myRef();if(!ref||ref.id!==b.id)return '';
+  const s=svcOf(b.svc)||{name:'Haircut',mins:45},d=m=>b.day.replace(/-/g,'')+'T'+hm(m).replace(':','')+'00';
+  const g='https://calendar.google.com/calendar/render?action=TEMPLATE&text='+encodeURIComponent(s.name+' at VL.Blendz')+'&dates='+d(b.start)+'/'+d(b.start+s.mins)+'&ctz=Europe/Oslo&location='+encodeURIComponent(ADDRESS)+'&details='+encodeURIComponent('Change or cancel: '+location.origin+'/#b='+ref.id+'.'+ref.token);
+  const i='/api/ics?id='+encodeURIComponent(ref.id)+'&token='+encodeURIComponent(ref.token);
+  return `<div class="cal"><a class="sbtn" href="${esc(g)}" target="_blank" rel="noopener">+ Google Calendar</a><a class="sbtn" href="${esc(i)}">+ Apple / Outlook calendar</a><a class="sbtn" href="${esc(MAP)}" target="_blank" rel="noopener">Directions</a></div>`;
+}
+/* "did you mean gmail.com?" for common email domain typos */
+const DOMS=['gmail.com','hotmail.com','hotmail.no','outlook.com','outlook.no','icloud.com','live.no','live.com','yahoo.com','yahoo.no','online.no','me.com','msn.com'];
+function osa(a,b){const d=[];for(let i=0;i<=a.length;i++){d[i]=[i];for(let j=1;j<=b.length;j++)d[i][j]=i?0:j}for(let i=1;i<=a.length;i++)for(let j=1;j<=b.length;j++){const c=a[i-1]===b[j-1]?0:1;d[i][j]=Math.min(d[i-1][j]+1,d[i][j-1]+1,d[i-1][j-1]+c);if(i>1&&j>1&&a[i-1]===b[j-2]&&a[i-2]===b[j-1])d[i][j]=Math.min(d[i][j],d[i-2][j-2]+1)}return d[a.length][b.length]}
+function emailFix(e){
+  const m=/^([^@\s]+)@([^@\s]+)$/.exec(String(e).trim().toLowerCase());if(!m)return '';
+  const dom=m[2];if(DOMS.includes(dom))return '';
+  if(dom.startsWith('gmail.'))return m[1]+'@gmail.com';
+  const best=DOMS.map(x=>[x,osa(dom,x)]).sort((a,b)=>a[1]-b[1])[0];
+  return best[1]===1?m[1]+'@'+best[0]:'';
+}
+function showFix(){const el=$('#emailFix'),f=emailFix($('#email').value);el.hidden=!f;if(f)el.innerHTML=`Did you mean <b>${esc(f)}</b>?<button type="button" data-fix="${esc(f)}">Yes, fix it</button>`}
 
 const st={svc:'cut',day:null,time:null,taken:new Set(),mine:null,busy:false,done:null};
 
@@ -417,7 +443,7 @@ function renderSlots(){
 }
 function renderTicket(){
   const t=$('#ticket');
-  if(st.done){const b=st.done;t.innerHTML=`<div class="top"><span class="disp">You're booked</span>${poleMini()}</div><div class="done"><div class="tick"><svg width="30" height="30" viewBox="0 0 24 24"><path d="M5 12.5l4.5 4.5L19 7.5" fill="none" stroke="#fff" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/></svg></div><h3>${esc(hm(b.start))}, ${esc(longDate(b.day))}</h3><p style="margin:0;color:var(--mute)">${esc(svcOf(b.svc)?.name||'')} · ${esc(svcOf(b.svc)?.mins||'')} min · ${svcOf(b.svc)?.price?esc(svcOf(b.svc).price)+' kr,-':'FREE'}</p><p style="margin:14px 0 0">See you then, ${esc(b.name.split(' ')[0])}. A confirmation email is on its way to ${esc(b.email)}.</p><button class="btn ghost" id="again" type="button">Done</button></div>`;return}
+  if(st.done){const b=st.done;t.innerHTML=`<div class="top"><span class="disp">You're booked</span>${poleMini()}</div><div class="done"><div class="tick"><svg width="30" height="30" viewBox="0 0 24 24"><path d="M5 12.5l4.5 4.5L19 7.5" fill="none" stroke="#fff" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/></svg></div><h3>${esc(hm(b.start))}, ${esc(longDate(b.day))}</h3><p style="margin:0;color:var(--mute)">${esc(svcOf(b.svc)?.name||'')} · ${esc(svcOf(b.svc)?.mins||'')} min · ${svcOf(b.svc)?.price?esc(svcOf(b.svc).price)+' kr,-':'FREE'}</p><p style="margin:14px 0 0">See you then, ${esc(b.name.split(' ')[0])}. A confirmation email is on its way to ${esc(b.email)}.</p><p style="margin:6px 0 0;color:var(--mute)">${esc(ADDRESS)}</p>${calBtns(b)}<button class="btn ghost" id="again" type="button">Done</button></div>`;return}
   const s=svcOf(st.svc),name=$('#name').value.trim(),email=$('#email').value.trim();
   const row=(k,v)=>`<div class="row"><dt>${k}</dt><dd class="${v?'':'empty'}">${v?esc(v):'—'}</dd></div>`;
   const agreed=$('#tTerms').checked&&$('#tFollow').checked&&(st.svc!=='content'||$('#tFilm').checked);
@@ -506,7 +532,9 @@ function messagesFor(b){
   const ctext=b.svc==='fresh'?`Din GRATIS juleklipp er booket: ${when}. Sees!`:b.svc==='content'?`yoo da er du klar for time hos Vanuk (vl.blendz) på ${when} og får GRATIS cut før julen, den 24. når som helst.`:`yoo da er du klar for time hos Vanuk (vl.blendz) på ${when}`;
   out.push({k:'confirm',label:'Confirmation',due:booked,text:ctext});
   let askDue=booked;
-  if(dayDiff(booked,b.day)>=2){const prev=addDays(b.day,-1);askDue=prev;out.push({k:'remind',label:'Day-before',due:prev,text:`yoo! Bare sjekker at timen din i morgen, ${when}, fortsatt passer?`})}
+  if(dayDiff(booked,b.day)>=2)askDue=addDays(b.day,-1);
+  if(dayDiff(booked,b.day)>=1)out.push({k:'remind',label:'Evening before (20:00)',due:addDays(b.day,-1),text:`yoo! Påminnelse om timen din i morgen, ${when}, hos Vanuk (vl.blendz). Adresse: ${ADDRESS}`});
+  if(booked<b.day)out.push({k:'morning',label:'Morning of (09:00)',due:b.day,text:`God morgen! Sees i dag kl. ${hm(b.start)}. Adresse: ${ADDRESS}`});
   if(!b.mkt||b.svc!=='content')return out;
   out.push({k:'xmas',label:'Christmas ask',due:askDue,text:XMAS_ASK});
   const wk=parseYmd(booked).getFullYear()+'-12-17';
@@ -645,11 +673,13 @@ document.addEventListener('click',e=>{
   if(e.target.closest('#confirm')){confirm();return}
   if(e.target.closest('#cancel')){cancel();return}
   if(e.target.closest('#again')){st.done=null;render();return}
+  const fx=e.target.closest('[data-fix]');if(fx){$('#email').value=fx.dataset.fix;showFix();renderTicket();return}
   const c=e.target.closest('[data-copy]');if(c){navigator.clipboard.writeText(c.dataset.copy).then(()=>{c.textContent='Copied';setTimeout(()=>c.textContent='Copy text',1500)},()=>{c.textContent='Select and copy manually'});return}
   const dk=e.target.closest('[data-drink]');if(dk){markDrink(dk.dataset.drink,dk);return}
   const sb=e.target.closest('[data-sent]');if(sb){toggleSent(sb.dataset.sent,sb);return}
 });
 $('#form').addEventListener('input',renderTicket);
+$('#email').addEventListener('input',showFix);$('#email').addEventListener('change',showFix);$('#emailFix').addEventListener('mousedown',e=>e.preventDefault());
 $('#form').addEventListener('change',renderTicket);
 $('#openTerms').addEventListener('click',e=>{e.preventDefault();const t=$('#terms');t.open=true;t.scrollIntoView({behavior:'smooth',block:'start'})});
 $('#form').addEventListener('submit',e=>e.preventDefault());
@@ -663,9 +693,9 @@ render();
 /* #admin is the owner's private view, unlocked with the owner key */
 let IS_OWNER=false;
 function view(){
-  const adm=location.hash==='#admin',uns=location.hash==='#unsubscribe';
-  document.querySelectorAll('.pub').forEach(e=>e.hidden=adm||uns);
-  $('#unsubBox').hidden=!uns;
+  const adm=location.hash==='#admin',uns=location.hash==='#unsubscribe',fnd=location.hash==='#find';
+  document.querySelectorAll('.pub').forEach(e=>e.hidden=adm||uns||fnd);
+  $('#unsubBox').hidden=!uns;$('#findBox').hidden=!fnd;if(fnd)window.scrollTo(0,0);
   $('#ownerBox').hidden=!(adm&&IS_OWNER);
   $('#privBox').hidden=!(adm&&!IS_OWNER);
   if(adm){window.scrollTo(0,0);if(!IS_OWNER&&localStorage.getItem(ADMIN_KEY))unlock()}
@@ -678,6 +708,13 @@ async function unlock(){
 $('#keyForm').addEventListener('submit',e=>{e.preventDefault();const v=$('#kVal').value.trim();if(!v)return;localStorage.setItem(ADMIN_KEY,v);$('#kVal').value='';unlock()});
 $('#logout').addEventListener('click',e=>{e.preventDefault();localStorage.removeItem(ADMIN_KEY);IS_OWNER=false;location.hash=''});
 addEventListener('hashchange',view);view();
+$('#findForm').addEventListener('submit',async e=>{
+  e.preventDefault();const v=$('#fEmail').value.trim().toLowerCase(),m=$('#fMsg');
+  if(!emailOk(v)){m.textContent='Enter a valid email.';m.className='msg err';return}
+  m.textContent='Sending…';m.className='msg';
+  try{await api('resend',{body:{email:v}});m.textContent='If you have an upcoming booking with that email, the link is on its way.';m.className='msg'}
+  catch(err){m.textContent='Could not send. Try again, or DM me on Instagram @vl.blendz.';m.className='msg err'}
+});
 $('#unsubForm').addEventListener('submit',async e=>{
   e.preventDefault();const v=$('#uEmail').value.trim().toLowerCase(),m=$('#uMsg');
   if(!emailOk(v)){m.textContent='Enter a valid email.';m.className='msg err';return}

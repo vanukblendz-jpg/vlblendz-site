@@ -1,0 +1,29 @@
+# VL.Blendz booking site: notes for Claude
+
+Read this first in every new session. Keep it up to date when something changes.
+
+## How the owner (Vanuk) wants to work
+- Replies: concise, easy, no more words than needed.
+- Suggest first, then wait for a go-ahead before bigger changes.
+- Never ask for secrets in chat (Gmail app password, owner key, tokens). Use secure forms only. He declined giving a Netlify token: don't ask again.
+- Keep client names and emails out of summaries, commits and outside services.
+- Customer emails are Norwegian; the website is English.
+
+## Business facts
+- VL.Blendz, barber. Instagram/TikTok @vl.blendz. Gmail vanukblendz@gmail.com (= vanuk.blendz@gmail.com, same inbox, also the Google Calendar).
+- Address: Ordfører Tveteraas gate 1.
+- Open Mon–Sat 12:00–16:00, Sunday closed.
+- Haircut: 45 min, 150 kr, Mon–Thu, starts every 45 min from 12:00.
+- Content cut: 120 min, 200 kr, Fri–Sat, starts every 2 hours from 12:00. Comes with a FREE Christmas fresh-up (45 min, any day before Dec 24), booked through a personal link in the confirmation email.
+- Running late: chair held 15 minutes.
+- First visit: free white Monster. Every 3rd cut free.
+- Client data deleted 6 months after last visit (do not change this).
+
+## How it works
+- Repo vanukblendz-jpg/vlblendz-site, deployed on Netlify (free plan, no paid features) at https://vlblendz-site.netlify.app. Pushing to main deploys in about 1 minute.
+- `public/index.html`: the whole site, including the owner view at `#admin` (unlocked with the owner key).
+- `netlify/functions/api.mjs`: the backend (`/api/*`), data in Netlify Blobs. Admin routes need header `X-Admin-Key` = env `ADMIN_KEY`.
+- `netlify/functions/remind.mjs`: runs hourly; sends the evening-before (20:00) and morning-of (09:00) reminders.
+- The site emails clients instantly (Gmail login saved from the owner view): confirmations with a calendar invite, moves, cancellations, reminders, and "find my booking" links.
+- A Claude scheduled task, "VL.Blendz booking emails", runs every 1.5 hours from 08:00 to 22:00 (two schedules). It syncs Google Calendar both ways, sends Christmas emails (content cuts only), answers replies, and runs the daily 6-month cleanup. Its instructions live in the scheduled task itself, so when the email rules change, update both schedules.
+- Commits: author "VL.Blendz" <vanukblendz@users.noreply.github.com>.
