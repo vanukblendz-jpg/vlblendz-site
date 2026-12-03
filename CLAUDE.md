@@ -23,7 +23,7 @@ Read this first in every new session. Keep it up to date when something changes.
 - Repo vanukblendz-jpg/vlblendz-site, deployed on Netlify (free plan, no paid features) at https://vlblendz-site.netlify.app. Pushing to main deploys in about 1 minute.
 - `public/index.html`: the whole site, including the owner view at `/owner` (= `#admin`, unlocked with the owner key) with a business overview.
 - `netlify/functions/api.mjs`: the backend (`/api/*`), data in Netlify Blobs. Admin routes need header `X-Admin-Key` = env `ADMIN_KEY`.
-- `netlify/functions/remind.mjs`: runs hourly; sends the evening-before (20:00) and morning-of (09:00) reminders.
+- `netlify/functions/remind.mjs`: runs every 10 min; sends the evening-before (20:00) and morning-of (09:00) reminders, or 30 min after booking if booked later than that.
 - The site emails clients instantly (Gmail login saved from the owner view): confirmations with a calendar invite, moves, cancellations, reminders, and "find my booking" links.
 - Instant Google Calendar: once the owner pastes a service account key in the owner view (stored in blob meta/gcal), the site adds/moves/deletes calendar events itself on every booking change (`gcalPut`/`gcalDrop` in api.mjs).
 - A Claude scheduled task, "VL.Blendz booking emails", runs every 1.5 hours from 08:00 to 22:00 (two schedules). It syncs Google Calendar both ways, sends Christmas emails (content cuts only), answers replies, and runs the daily 6-month cleanup. Its instructions live in the scheduled task itself, so when the email rules change, update both schedules.

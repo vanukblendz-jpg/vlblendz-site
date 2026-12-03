@@ -346,17 +346,17 @@ async function resend(s, body) {
   return json({ ok: true });
 }
 
-/* reminders, run every hour by the scheduled function: day before at 20:00, morning of at 09:00 */
+/* reminders, checked every 10 min: day before at 20:00, morning of at 09:00; booked after that time = 30 min after booking */
 async function remind(s) {
   const now = osloNow(), sent = new Set(Object.keys(await listJSON(s, "sent/"))), out = { evening: 0, morning: 0 };
   for (const b of Object.values(await listJSON(s, "booking/"))) {
     if (String(b.id).startsWith("test_")) continue;
     const when = noDate(b.day, b.start);
-    if (now.mins >= 20 * 60 && dayDiff(now.day, b.day) === 1 && !sent.has(b.id + "_remind") && Date.now() - (b.at || 0) > 6 * 3600e3) {
+    if (now.mins >= 20 * 60 && dayDiff(now.day, b.day) === 1 && !sent.has(b.id + "_remind") && Date.now() - (b.at || 0) >= 30 * 60e3) {
       const id = await sendMail(b.email, "Påminnelse: timen din i morgen", `yoo! Påminnelse om timen din i morgen, ${when}, hos Vanuk (vl.blendz).\n\nAdresse: ${ADDRESS}\n\nPasser det ikke lenger, kan du endre eller avbestille med knappen under, eller sende meg en DM på Instagram @vl.blendz.`, [CHANGE(b), MAP_BTN]);
       if (id) { await s.setJSON("sent/" + b.id + "_remind", { at: Date.now(), via: "site", messageId: id }); out.evening++; }
     }
-    if (now.mins >= 9 * 60 && b.day === now.day && b.start > now.mins + 30 && !sent.has(b.id + "_morning") && osloDayOf(b.at || 0) < now.day) {
+    if (now.mins >= 9 * 60 && b.day === now.day && b.start > now.mins + 30 && !sent.has(b.id + "_morning") && Date.now() - (b.at || 0) >= 30 * 60e3) {
       const id = await sendMail(b.email, `Timen din er i dag kl. ${hm(b.start)}`, `God morgen! Sees i dag kl. ${hm(b.start)}.\n\nAdresse: ${ADDRESS}\n\nBlir du forsinket, send meg en DM på Instagram @vl.blendz. Jeg holder timen i 15 min.`, [MAP_BTN, CHANGE(b)]);
       if (id) { await s.setJSON("sent/" + b.id + "_morning", { at: Date.now(), via: "site", messageId: id }); out.morning++; }
     }
