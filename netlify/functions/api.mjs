@@ -193,6 +193,9 @@ async function book(s, body) {
   if (!b && freeOf && !old) await s.delete("free/" + freeOf);
   if (!b) return bad("Someone just took that time. Please pick another.", 409);
   const emailed = await sendConfirm(s, b, old ? "moved" : "new");
+  const what = `${SVC_NAME[b.svc] || "Time"}: ${noDate(b.day, b.start)}`;
+  await notifyOwner(old ? `Flyttet: ${b.name} – ${noDate(b.day, b.start)}` : `Ny booking: ${b.name} – ${noDate(b.day, b.start)}`,
+    `${old ? `${b.name} flyttet timen sin.\nFør: ${noDate(old.day, old.start)}\nNå: ` : `${b.name} har booket.\n`}${what}\nE-post: ${b.email}${b.note ? `\nMelding: ${b.note}` : ""}\n\nSe alle timer: ${SITE}/owner`);
   return json({ booking: publicBooking(b), id: b.id, token: b.token, emailed });
 }
 
@@ -249,7 +252,7 @@ async function cancel(s, body) {
   await retire(s, b); await bump(s, "cancel");
   if (b.day >= osloNow().day) {
     await sendMail(b.email, "Timen din hos VL.Blendz er avbestilt", `Timen din ${noDate(b.day, b.start)} er avbestilt. Vil du booke en ny tid, finner du ledige tider her: ${SITE}`, null, { b, method: "CANCEL" });
-    await notifyOwner("Avbestilling: " + b.name, `${b.name} avbestilte timen ${noDate(b.day, b.start)} på nettsiden.`);
+    await notifyOwner(`Avbestilt: ${b.name} – ${noDate(b.day, b.start)}`, `${b.name} avbestilte timen ${noDate(b.day, b.start)} på nettsiden. Tiden er ledig igjen.\n\nSe alle timer: ${SITE}/owner`);
   }
   return json({ ok: true });
 }
