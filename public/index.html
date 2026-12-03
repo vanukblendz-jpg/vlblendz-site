@@ -368,7 +368,8 @@ footer .wrap{display:flex;flex-wrap:wrap;justify-content:space-between;gap:10px}
 {
 const SERVICES=[
   {id:'cut',name:'Haircut',mins:45,price:150,desc:'Fade or taper, finished clean. Need anything done on top? Tell me in the note below.'},
-  {id:'content',name:'Content cut',mins:120,price:200,limited:true,desc:'Record content with me while I cut. Includes a FREE fresh-up ANYTIME before Christmas (24th).'}
+  {id:'content',name:'Content cut',mins:120,price:200,limited:true,desc:'Record content with me while I cut. Includes a FREE fresh-up ANYTIME before Christmas (24th).'},
+  {id:'fresh',name:'Free Christmas fresh-up',mins:45,price:0,hidden:true,desc:'Included with your content cut. Pick any day before 24 December.'}
 ];
 const STEP=45,OPEN=12*60,CLOSE=16*60;
 const $=s=>document.querySelector(s);
@@ -381,8 +382,9 @@ const WD=['Sun','Mon','Tue','Wed','Thu','Fri','Sat'],MO=['Jan','Feb','Mar','Apr'
 const longDate=s=>{const d=parseYmd(s);return ['Sunday','Monday','Tuesday','Wednesday','Thursday','Friday','Saturday'][d.getDay()]+' '+d.getDate()+' '+MO[d.getMonth()]};
 
 /* the next four weekend days, including today if it is a weekend day */
-const SVC_DAYS={cut:[1,2,3,4],content:[5,6]};
-const dayList=()=>{const ok=SVC_DAYS[st.svc]||[1,2,3,4,5,6],out=[],d=new Date();d.setHours(0,0,0,0);for(let n=0;n<70&&out.length<8;n++){if(ok.includes(d.getDay()))out.push(ymd(d));d.setDate(d.getDate()+1)}return out};
+const SVC_DAYS={cut:[1,2,3,4],content:[5,6],fresh:[1,2,3,4,5,6]};
+const freshMode=()=>!!(st.free||(st.mine&&st.mine.svc==='fresh'));
+const dayList=()=>{const ok=SVC_DAYS[st.svc]||[1,2,3,4,5,6],out=[],d=new Date();d.setHours(0,0,0,0);const stop=st.svc==='fresh'?d.getFullYear()+'-12-24':'9999';for(let n=0;n<70&&out.length<8;n++){if(ymd(d)>=stop)break;if(ok.includes(d.getDay()))out.push(ymd(d));d.setDate(d.getDate()+1)}return out};
 const BUSY={days:null};
 /* busy minutes for a day, from the synced calendar; outside the synced range, the regular hours */
 function busyFor(day){const v=BUSY.days&&BUSY.days[day];if(typeof v==='string')return v?v.split(',').map(x=>x.split('-').map(Number)):[];return parseYmd(day).getDay()===0?[[0,1440]]:[[0,OPEN],[CLOSE,1440]]}
@@ -400,19 +402,19 @@ function nowMins(day){const t=new Date();return ymd(t)===day?t.getHours()*60+t.g
 function startsFor(day,mins){const out=[],busy=busyFor(day);for(let m=FIRST;m+mins<=LAST;m+=STEP){if(busy.some(([a,b])=>m<b&&m+mins>a))continue;const free=slotKeys(day,m,mins).every(k=>!st.taken.has(k));out.push({m,ok:free&&m>nowMins(day)+30})}return out}
 function freeCount(day){return startsFor(day,svcOf(st.svc).mins).filter(s=>s.ok).length}
 
-function renderSvc(){$('#svc').innerHTML=SERVICES.map(s=>`<button type="button" class="opt" data-svc="${s.id}" aria-pressed="${s.id===st.svc}"><div class="t"><span class="nm">${s.name}${s.limited?' <em class="lim">LIMITED</em>':''}</span><span>${s.price} kr,-</span></div><div class="dur">≈ ${s.mins>=60?s.mins/60+' hrs':s.mins+' min'}</div><div class="d">${s.desc}</div></button>`).join('')}
+function renderSvc(){$('#svc').innerHTML=SERVICES.filter(s=>freshMode()?s.id==='fresh':!s.hidden).map(s=>`<button type="button" class="opt" data-svc="${s.id}" aria-pressed="${s.id===st.svc}"><div class="t"><span class="nm">${s.name}${s.limited?' <em class="lim">LIMITED</em>':''}</span><span>${s.price?s.price+' kr,-':'FREE'}</span></div><div class="dur">≈ ${s.mins>=60?s.mins/60+' hrs':s.mins+' min'}</div><div class="d">${s.desc}</div></button>`).join('')}
 function renderDays(){$('#days').innerHTML=dayList().map(d=>{const x=parseYmd(d),f=freeCount(d);return `<button type="button" class="opt day" data-day="${d}" aria-pressed="${d===st.day}"><div class="w">${WD[x.getDay()]}</div><div class="n">${x.getDate()}</div><div class="m">${MO[x.getMonth()]}</div><div class="f ${f?'':'none'}">${f?f+' free':'Full'}</div></button>`}).join('')}
 function renderSlots(){
   if(!st.day){$('#slots').innerHTML='';$('#slotHint').textContent='Choose a day to see open times.';return}
   const s=startsFor(st.day,svcOf(st.svc).mins);
   if(st.time!=null&&!s.find(x=>x.m===st.time&&x.ok))st.time=null;
-  $('#slotHint').textContent=`${longDate(st.day)} · ≈ ${svcOf(st.svc).mins>=60?svcOf(st.svc).mins/60+' hrs':svcOf(st.svc).mins+' min'}. ${st.svc==='content'?'Content cuts run Fridays and Saturdays.':'Haircuts run Monday to Thursday.'}`;
+  $('#slotHint').textContent=`${longDate(st.day)} · ≈ ${svcOf(st.svc).mins>=60?svcOf(st.svc).mins/60+' hrs':svcOf(st.svc).mins+' min'}. ${st.svc==='content'?'Content cuts run Fridays and Saturdays.':st.svc==='fresh'?'Your free fresh-up: any day Monday to Saturday before 24 December.':'Haircuts run Monday to Thursday.'}`;
   if(!s.length)$('#slots').innerHTML='<p class="hint">No open times this day. Try another day.</p>';
   if(s.length)$('#slots').innerHTML=s.map(x=>`<button type="button" class="slot" data-t="${x.m}" ${x.ok?'':'disabled'} aria-pressed="${x.m===st.time}">${hm(x.m)}</button>`).join('');
 }
 function renderTicket(){
   const t=$('#ticket');
-  if(st.done){const b=st.done;t.innerHTML=`<div class="top"><span class="disp">You're booked</span>${poleMini()}</div><div class="done"><div class="tick"><svg width="30" height="30" viewBox="0 0 24 24"><path d="M5 12.5l4.5 4.5L19 7.5" fill="none" stroke="#fff" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/></svg></div><h3>${esc(hm(b.start))}, ${esc(longDate(b.day))}</h3><p style="margin:0;color:var(--mute)">${esc(svcOf(b.svc)?.name||'')} · ${esc(svcOf(b.svc)?.mins||'')} min · ${esc(svcOf(b.svc)?.price||'')} kr,-</p><p style="margin:14px 0 0">See you then, ${esc(b.name.split(' ')[0])}. A confirmation email is on its way to ${esc(b.email)}.</p><button class="btn ghost" id="again" type="button">Done</button></div>`;return}
+  if(st.done){const b=st.done;t.innerHTML=`<div class="top"><span class="disp">You're booked</span>${poleMini()}</div><div class="done"><div class="tick"><svg width="30" height="30" viewBox="0 0 24 24"><path d="M5 12.5l4.5 4.5L19 7.5" fill="none" stroke="#fff" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/></svg></div><h3>${esc(hm(b.start))}, ${esc(longDate(b.day))}</h3><p style="margin:0;color:var(--mute)">${esc(svcOf(b.svc)?.name||'')} · ${esc(svcOf(b.svc)?.mins||'')} min · ${svcOf(b.svc)?.price?esc(svcOf(b.svc).price)+' kr,-':'FREE'}</p><p style="margin:14px 0 0">See you then, ${esc(b.name.split(' ')[0])}. A confirmation email is on its way to ${esc(b.email)}.</p><button class="btn ghost" id="again" type="button">Done</button></div>`;return}
   const s=svcOf(st.svc),name=$('#name').value.trim(),email=$('#email').value.trim();
   const row=(k,v)=>`<div class="row"><dt>${k}</dt><dd class="${v?'':'empty'}">${v?esc(v):'—'}</dd></div>`;
   const agreed=$('#tTerms').checked&&$('#tFollow').checked&&(st.svc!=='content'||$('#tFilm').checked);
@@ -422,7 +424,7 @@ function renderTicket(){
   <dl>${row('Service',s.name)}${row('Day',st.day?longDate(st.day):'')}${row('Time',st.time!=null?hm(st.time)+'–'+hm(end):'')}${row('Name',name)}${$('#note').value.trim()?row('Message',$('#note').value.trim()):''}</dl>
   ${$('#tFirst').checked?monsterPop():''}
   <div class="tear"></div>
-  <div class="foot"><div class="total"><span>Pay in the chair</span><span class="disp">${s.price} kr,-</span></div>
+  <div class="foot"><div class="total"><span>${s.price?'Pay in the chair':'Included with your content cut'}</span><span class="disp">${s.price?s.price+' kr,-':'FREE'}</span></div>
   <button class="btn" id="confirm" type="button" ${ready&&!st.busy?'':'disabled'}>${st.busy?'Booking…':st.mine?'Move my booking here':'Confirm booking'}</button>
   <p class="msg" id="msg">${ready?'':esc(nextHint(name,email))}</p></div>`;
 }
@@ -445,6 +447,8 @@ const MINE_KEY='vlb_booking';
 const myRef=()=>{try{return JSON.parse(localStorage.getItem(MINE_KEY)||'null')}catch(e){return null}};
 /* link from the confirmation email: #b=<id>.<token> opens that booking on this device */
 {const m=/^#b=([a-z0-9]+)\.([a-z0-9]+)$/.exec(location.hash);if(m){localStorage.setItem(MINE_KEY,JSON.stringify({id:m[1],token:m[2]}));history.replaceState(null,'',location.pathname+'#book');window.FROM_LINK=true}}
+/* link from a content cut email: #free=<id>.<token> books the free fresh-up */
+{const m=/^#free=([a-z0-9]+)\.([a-z0-9]+)$/.exec(location.hash);if(m){st.free={id:m[1],token:m[2]};st.svc='fresh';history.replaceState(null,'',location.pathname+'#book')}}
 
 async function loadAvail(){
   const d=await api('availability');
@@ -458,10 +462,11 @@ async function confirm(){
   try{
     const ref=myRef();
     const body={day:st.day,start:st.time,svc:s.id,name,email,note,terms:true,mkt:$('#tFollow').checked,film:$('#tFilm').checked,firstClaim:$('#tFirst').checked};
-    if(st.mine&&ref){body.id=ref.id;body.token=ref.token}
+    if(st.free){body.freeId=st.free.id;body.freeToken=st.free.token}
+    else if(st.mine&&ref){body.id=ref.id;body.token=ref.token}
     const r=await api('book',{body});
     localStorage.setItem(MINE_KEY,JSON.stringify({id:r.id,token:r.token}));
-    st.mine=r.booking;st.done=r.booking;st.time=null;
+    st.mine=r.booking;st.done=r.booking;st.time=null;st.free=null;
     try{await loadAvail()}catch(e){}
   }catch(e){
     st.busy=false;try{await loadAvail()}catch(x){}render();
@@ -632,7 +637,7 @@ document.addEventListener('click',e=>{
   if(e.target.closest('[data-mvx]')){OB.moving=null;renderBookings();return}
   const oc=e.target.closest('[data-ocancel]');if(oc){ownerCancel(oc.dataset.ocancel,oc);return}
   const g=e.target.closest('[data-cat]');if(g){cat=g.dataset.cat;renderGal();return}
-  const o=e.target.closest('[data-svc]');if(o){st.svc=o.dataset.svc;st.time=null;pickDay();render();return}
+  const o=e.target.closest('[data-svc]');if(o&&!freshMode()||o&&o.dataset.svc==='fresh'){st.svc=o.dataset.svc;st.time=null;pickDay();render();return}
   const d=e.target.closest('[data-day]');if(d){st.day=d.dataset.day;st.time=null;render();return}
   const t=e.target.closest('[data-t]');if(t&&!t.disabled){st.time=+t.dataset.t;renderSlots();renderTicket();return}
   if(e.target.closest('#confirm')){confirm();return}
@@ -686,6 +691,16 @@ $('#unsubForm').addEventListener('submit',async e=>{
   try{await loadAvail();note.hidden=true}
   catch(e){note.hidden=false;note.textContent='Could not load live availability. Refresh to try again.'}
   pickDay();render();
+  if(st.mine&&st.mine.svc==='fresh'&&!st.free)st.svc='fresh';
+  if(st.free){
+    try{const f=await api('free?id='+encodeURIComponent(st.free.id)+'&token='+encodeURIComponent(st.free.token));
+      note.hidden=false;
+      if(!f.ok){st.free=null;st.svc='cut';note.textContent='That free fresh-up link is not valid any more. Message me on Instagram @vl.blendz if this is wrong.'}
+      else if(f.used){st.free=null;st.svc='cut';note.textContent='You have already booked your free fresh-up. Use the button in its confirmation email to change or cancel it.'}
+      else{note.textContent='🎄 Your FREE Christmas fresh-up: pick any day before 24 December.';if(!$('#name').value)$('#name').value=f.name||'';if(!$('#email').value)$('#email').value=f.email||''}
+    }catch(e){}
+    pickDay();render();setTimeout(()=>$('#book').scrollIntoView({behavior:'smooth'}),100);
+  }
   if(window.FROM_LINK){if(!st.mine){note.hidden=false;note.textContent='That booking has already been cancelled or changed. Pick a new time below.'}setTimeout(()=>$('#book').scrollIntoView({behavior:'smooth'}),100)}
   setInterval(()=>{if(!st.busy&&!document.hidden)loadAvail().then(()=>{renderDays();renderSlots();renderTicket()}).catch(()=>{})},30000);
 })();

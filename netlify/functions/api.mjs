@@ -3,7 +3,8 @@ import nodemailer from "nodemailer";
 
 /* ---- shared rules (keep in step with public/index.html) ---- */
 const STEP = 45, OPEN = 12 * 60, CLOSE = 16 * 60, FIRST = OPEN - STEP * 5, LAST = 22 * 60;
-const SERVICES = { cut: { mins: 45, days: [1, 2, 3, 4] }, content: { mins: 120, days: [5, 6] } };
+const SERVICES = { cut: { mins: 45, days: [1, 2, 3, 4] }, content: { mins: 120, days: [5, 6] }, fresh: { mins: 45, days: [1, 2, 3, 4, 5, 6] } };
+const SVC_NAME = { cut: "Haircut", content: "Content cut", fresh: "Gratis juleklipp" };
 const TZ = "Europe/Oslo";
 
 const pad = n => String(n).padStart(2, "0");
@@ -37,10 +38,11 @@ const escH = v => String(v ?? "").replace(/[&<>"']/g, c => ({ "&": "&amp;", "<":
 const manageLink = b => `${SITE}/#b=${b.id}.${b.token}`;
 function emailHtml(text, link) {
   const stop = "mailto:vanukblendz@gmail.com?subject=STOPP";
-  const btn = link ? `<p style="padding:0 20px 20px;margin:0"><a href="${link.href}" style="display:inline-block;background:#12305c;color:#ffffff;text-decoration:none;font-weight:bold;padding:12px 18px;border-radius:8px">${escH(link.label)}</a></p>` : "";
+  const links = (Array.isArray(link) ? link : link ? [link] : []);
+  const btn = links.length ? `<p style="padding:0 20px 20px;margin:0">${links.map((l, i) => `<a href="${l.href}" style="display:inline-block;margin:0 8px 8px 0;background:${i === 0 && l.main ? "#d8262d" : "#12305c"};color:#ffffff;text-decoration:none;font-weight:bold;padding:12px 18px;border-radius:8px">${escH(l.label)}</a>`).join("")}</p>` : "";
   return `<div style="background:#ffffff;font-family:Arial,Helvetica,sans-serif;color:#12305c;max-width:560px;margin:0 auto"><div style="background:#12305c;color:#ffffff;font-weight:bold;font-size:22px;padding:16px 20px">VL.Blendz</div><p style="font-size:16px;line-height:1.5;padding:20px;margin:0;color:#1b2333">${escH(text)}</p>${btn}<div style="padding:0 20px 20px;font-size:12px;color:#7a8394"><p style="margin:0 0 12px">Instagram @vl.blendz · TikTok @vl.blendz</p><a href="${stop}" style="display:inline-block;background:#d8262d;color:#ffffff;text-decoration:none;font-weight:bold;padding:8px 14px;border-radius:6px">Meld meg av</a><p style="margin:12px 0 0">Eller meld deg av her: <a href="${SITE}/#unsubscribe" style="color:#7a8394">${SITE}/#unsubscribe</a></p></div></div>`;
 }
-const emailText = (text, link) => `${text}${link ? `\n\n${link.label}: ${link.href}` : ""}\n\n--\nInstagram @vl.blendz · TikTok @vl.blendz\nMeld meg av: svar STOPP på denne e-posten, eller gå til ${SITE}/#unsubscribe`;
+const emailText = (text, link) => `${text}${(Array.isArray(link) ? link : link ? [link] : []).map(l => `\n\n${l.label}: ${l.href}`).join("")}\n\n--\nInstagram @vl.blendz · TikTok @vl.blendz\nMeld meg av: svar STOPP på denne e-posten, eller gå til ${SITE}/#unsubscribe`;
 /* Gmail login: Netlify env vars if set, otherwise saved from the owner view (meta/mail, never sent back out) */
 async function mailCreds() {
   if (process.env.GMAIL_USER && process.env.GMAIL_APP_PASSWORD) return { user: process.env.GMAIL_USER, pass: process.env.GMAIL_APP_PASSWORD.replace(/\s+/g, "") };
@@ -59,18 +61,23 @@ async function sendMail(to, subject, text, link) {
   } catch (e) { console.error("email failed", e && e.message); return null; }
 }
 const CHANGE = b => ({ label: "Endre eller avbestill timen", href: manageLink(b) });
+const freeLink = b => `${SITE}/#free=${b.id}.${b.token}`;
+const FREE_BTN = b => ({ label: "Book din GRATIS juleklipp", href: freeLink(b), main: true });
 /* kind: "new" (booked), "moved" (client moved it), "owner-moved" */
 async function sendConfirm(s, b, kind = "new") {
-  const when = noDate(b.day, b.start);
-  const text = kind === "new" ? `yoo da er du klar for time hos Vanuk (vl.blendz) på ${when} og får GRATIS cut før julen`
+  const when = noDate(b.day, b.start), content = b.svc === "content", fresh = b.svc === "fresh";
+  const text = kind === "new"
+      ? (fresh ? `Din GRATIS juleklipp er booket: ${when}. Sees!`
+        : content ? `yoo da er du klar for time hos Vanuk (vl.blendz) på ${when} og får GRATIS cut før julen, den 24. når som helst. Book tid for din gratis klipp med knappen under, når det passer deg.`
+        : `yoo da er du klar for time hos Vanuk (vl.blendz) på ${when}`)
     : kind === "moved" ? `Timen din er flyttet. Ny tid: ${when}. Sees!`
     : `Hei! Vanuk har flyttet timen din til ${when}. Passer ikke det, kan du endre eller avbestille med knappen under, eller sende meg en DM på Instagram @vl.blendz.`;
-  const subject = kind === "new" ? "Timen din hos VL.Blendz er booket" : "Timen din hos VL.Blendz er flyttet";
-  const id = await sendMail(b.email, subject, text, CHANGE(b));
+  const subject = kind === "new" ? (fresh ? "Din gratis juleklipp er booket" : "Timen din hos VL.Blendz er booket") : "Timen din hos VL.Blendz er flyttet";
+  const id = await sendMail(b.email, subject, text, content && kind === "new" ? [FREE_BTN(b), CHANGE(b)] : CHANGE(b));
   if (id && !String(b.id).startsWith("test_")) await s.setJSON("sent/" + b.id + "_confirm", { at: Date.now(), via: "site", messageId: id });
   return !!id;
 }
-async function notifyOwner(subject, text) { if (process.env.GMAIL_USER) await sendMail(process.env.GMAIL_USER, subject, text); }
+async function notifyOwner(subject, text) { const c = await mailCreds(); if (c) await sendMail(c.user, subject, text); }
 
 /* ---- storage ---- */
 const store = () => getStore({ name: "vlblendz", consistency: "strong" });
@@ -83,10 +90,11 @@ async function listJSON(s, prefix) {
 
 const json = (data, status = 200) => new Response(JSON.stringify(data), { status, headers: { "content-type": "application/json", "cache-control": "no-store" } });
 const bad = (msg, status = 400) => json({ error: msg }, status);
-const publicBooking = b => { if (!b) return null; const { token, ...rest } = b; return rest; };
+const publicBooking = b => { if (!b) return null; const { token, freeOf, ...rest } = b; return rest; };
 
 /* client log: one visit per booking id */
 async function logVisit(s, b) {
+  if (b.svc === "fresh") return;
   const k = mailKey(b.email);
   const c = await s.get("client/" + k, { type: "json" });
   const next = c
@@ -121,6 +129,7 @@ async function book(s, body) {
   if (!name) return bad("Add your name.");
   if (!emailOk(email)) return bad("Add a valid email.");
   if (!body.terms || !body.mkt || (body.svc === "content" && !body.film)) return bad("Accept the terms to continue.");
+  if (body.svc === "fresh" && day >= osloNow().day.slice(0, 4) + "-12-24") return bad("The free fresh-up must be before 24 December.");
   const now = osloNow(), diff = dayDiff(now.day, day);
   if (diff < 0 || diff > 75) return bad("That day can't be booked.");
   if (!svc.days.includes(weekday(day))) return bad("That service isn't offered that day.");
@@ -133,7 +142,23 @@ async function book(s, body) {
   let old = null;
   if (body.id && body.token) old = await findMine(s, body.id, body.token);
 
-  const b = await place(s, old, { day, start, svc: body.svc, name, email, note, terms: "v1", film: body.svc === "content", mkt: true, firstClaim: !!body.firstClaim });
+  /* the free fresh-up: only with the link from a content cut, once per content cut */
+  let freeOf = null;
+  if (body.svc === "fresh") {
+    if (old && old.svc === "fresh") freeOf = old.freeOf;
+    else {
+      const src = await findMine(s, body.freeId, body.freeToken);
+      if (!src || src.svc !== "content") return bad("Open the free fresh-up link from your content cut email to book it.", 403);
+      if (await s.get("free/" + src.token, { type: "json" })) return bad("You have already booked your free fresh-up. Use the link in its email to change it.", 409);
+      freeOf = src.token;
+    }
+  } else if (old && old.svc === "fresh") return bad("Your free fresh-up can only be moved to another time, not changed to another service.");
+
+  const fields = { day, start, svc: body.svc, name, email, note, terms: "v1", film: body.svc === "content", mkt: true, firstClaim: !!body.firstClaim };
+  if (freeOf) fields.freeOf = freeOf;
+  if (freeOf && !old) { const r = await s.setJSON("free/" + freeOf, { at: Date.now() }, { onlyIfNew: true }); if (!r.modified) return bad("You have already booked your free fresh-up.", 409); }
+  const b = await place(s, old, fields);
+  if (!b && freeOf && !old) await s.delete("free/" + freeOf);
   if (!b) return bad("Someone just took that time. Please pick another.", 409);
   const emailed = await sendConfirm(s, b, old ? "moved" : "new");
   return json({ booking: publicBooking(b), id: b.id, token: b.token, emailed });
@@ -174,10 +199,22 @@ async function findMine(s, id, token) {
   return null;
 }
 
+async function freeInfo(s, url) {
+  const src = await findMine(s, url.searchParams.get("id"), url.searchParams.get("token"));
+  if (!src || src.svc !== "content") return json({ ok: false });
+  const used = await s.get("free/" + src.token, { type: "json" });
+  return json({ ok: true, name: src.name, email: src.email, used: !!used, until: osloNow().day.slice(0, 4) + "-12-23" });
+}
+/* remove a booking for good (cancel), freeing its slots and its free fresh-up claim */
+async function retire(s, b) {
+  await freeSlots(s, b); await s.delete("booking/" + b.id); await unlogVisit(s, b);
+  if (b.svc === "fresh" && b.freeOf) await s.delete("free/" + b.freeOf);
+}
+
 async function cancel(s, body) {
   const b = await findMine(s, body.id, body.token);
   if (!b || b.token !== body.token) return bad("Booking not found.", 404);
-  await freeSlots(s, b); await s.delete("booking/" + b.id); await unlogVisit(s, b);
+  await retire(s, b);
   if (b.day >= osloNow().day) {
     await sendMail(b.email, "Timen din hos VL.Blendz er avbestilt", `Timen din ${noDate(b.day, b.start)} er avbestilt. Vil du booke en ny tid, finner du ledige tider her: ${SITE}`);
     await notifyOwner("Avbestilling: " + b.name, `${b.name} avbestilte timen ${noDate(b.day, b.start)} på nettsiden.`);
@@ -205,7 +242,7 @@ async function admin(s, req, path, body) {
   const [, , what] = path.split("/"); // admin/<what>
   if (what === "data" && req.method === "GET") {
     const [bookings, sent, clients, unsub, cal, busy] = await Promise.all([listJSON(s, "booking/"), listJSON(s, "sent/"), listJSON(s, "client/"), listJSON(s, "unsub/"), listJSON(s, "cal/"), s.get("meta/busy", { type: "json" })]);
-    for (const b of Object.values(bookings)) { b.link = manageLink(b); delete b.token; }
+    for (const b of Object.values(bookings)) { b.link = manageLink(b); if (b.svc === "content") b.freeLink = freeLink(b); delete b.token; delete b.freeOf; }
     return json({ bookings: Object.values(bookings), sent, clients, unsub, cal, busy, today: osloNow().day, mail: await mailOn() });
   }
   if (req.method !== "POST") return bad("Use POST.", 405);
@@ -264,7 +301,7 @@ async function admin(s, req, path, body) {
     case "cancel": {
       const b = await s.get("booking/" + String(body.id || ""), { type: "json" });
       if (!b) return bad("not found", 404);
-      await freeSlots(s, b); await s.delete("booking/" + b.id); await unlogVisit(s, b);
+      await retire(s, b);
       let emailed = false;
       if (body.notify && b.day >= osloNow().day) emailed = !!(await sendMail(b.email, "Timen din hos VL.Blendz er avlyst", `Hei ${b.name.split(" ")[0]}! Timen din ${noDate(b.day, b.start)} er dessverre avlyst.${body.reason ? " " + clip(body.reason, 300) : ""} Book en ny tid her: ${SITE} eller send meg en DM på Instagram @vl.blendz.`));
       return json({ ok: true, emailed });
@@ -296,6 +333,7 @@ export default async (req) => {
   try {
     if (path === "availability" && req.method === "GET") return await availability(s);
     if (path === "mine" && req.method === "GET") return await mine(s, url);
+    if (path === "free" && req.method === "GET") return await freeInfo(s, url);
     if (path === "book" && req.method === "POST") return await book(s, body);
     if (path === "cancel" && req.method === "POST") return await cancel(s, body);
     if (path === "unsubscribe" && req.method === "POST") return await unsubscribe(s, body);
