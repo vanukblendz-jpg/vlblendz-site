@@ -623,8 +623,8 @@ async function toggleSent(key,btn){
 /* events */
 async function ownerCancel(id,btn){
   const b=OB.list.find(x=>x.id===id);if(!b)return;
-  if(!window.confirm(`Cancel ${b.name}'s booking on ${longDate(b.day)} at ${hm(b.start)}?`))return;
-  const notify=OB.mail&&window.confirm(`Email ${b.name.split(' ')[0]} that it's cancelled?`);
+  if(!window.confirm(`Cancel ${b.name}'s booking on ${longDate(b.day)} at ${hm(b.start)}? They'll get an email.`))return;
+  const notify=true;
   btn.disabled=true;btn.textContent='Cancelling…';
   try{await adminApi('cancel',{id,notify});await ownerLoad()}catch(e){btn.disabled=false;btn.textContent='Could not cancel'}
 }
