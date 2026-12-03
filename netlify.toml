@@ -4,3 +4,9 @@
 
 [functions]
   node_bundler = "esbuild"
+
+# short owner address: vlblendz-site.netlify.app/owner
+[[redirects]]
+  from = "/owner"
+  to = "/#admin"
+  status = 302

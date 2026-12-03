@@ -121,6 +121,7 @@ textarea{resize:vertical;min-height:80px}
 .notice{background:var(--card);border-radius:12px;padding:12px 16px;font-size:14px;color:var(--mute);margin-bottom:26px}
 .notice[hidden]{display:none}
 .owner{background:var(--card)}
+.kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(190px,1fr));gap:10px;margin:12px 0 30px}.kpi{background:var(--bg);border:1px solid var(--line);border-radius:12px;padding:14px 16px}.kpi .l{font-size:13px;color:var(--mute)}.kpi b{display:block;font:400 30px Anton,Impact,sans-serif;margin:2px 0}.kpi span{font-size:13px;color:var(--mute)}
 .owner h2{font-size:34px;margin-bottom:6px}
 .blist{display:grid;gap:10px;margin-top:16px}
 .bk{display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:16px;align-items:center;background:var(--bg);border-radius:12px;padding:14px 18px;border:1px solid var(--line)}
@@ -218,7 +219,7 @@ footer .wrap{display:flex;flex-wrap:wrap;justify-content:space-between;gap:10px}
     <div style="padding-bottom:clamp(24px,4vw,44px)">
       <h1>Book your fresh cut</h1>
       <p>Pick a service, choose a time, and you're in the chair. Booking takes under a minute.</p>
-      <div class="hours"><span><b>Mon–Sat</b> 12:00–16:00</span><span><b>Sun</b> Closed</span><span class="xmas">Christmas special: free fresh-up before the 24th</span></div>
+      <div class="hours"><span><b>Mon–Thu</b> 12:00–16:00</span><span><b>Fri–Sat</b> 12:00–18:00</span><span><b>Sun</b> Closed</span><span class="xmas">Christmas special: free fresh-up before the 24th</span></div>
       <p class="only"><b>ONLY NOW</b> fri-sat is reserved for content cuts, in desperate surgical work send me a message at <a href="sms:+4740853508">+47&nbsp;40853508</a> lol</p>
     </div>
     <svg class="pole" viewBox="0 0 92 230" aria-hidden="true">
@@ -264,7 +265,7 @@ footer .wrap{display:flex;flex-wrap:wrap;justify-content:space-between;gap:10px}
 
       <section class="step">
         <h2><span class="num">3</span>Pick a time</h2>
-        <p class="hint" id="slotHint">Times shown are start times. Open 12:00–16:00.</p>
+        <p class="hint" id="slotHint">Times shown are start times.</p>
         <div class="slots" id="slots"></div>
         <div class="legend"><span><i style="background:var(--bg);border:1.5px solid var(--line)"></i>Free</span><span><i style="background:var(--red)"></i>Your pick</span><span><i style="background:var(--card)"></i>Taken</span></div>
       </section>
@@ -322,8 +323,11 @@ footer .wrap{display:flex;flex-wrap:wrap;justify-content:space-between;gap:10px}
 <section class="band owner" id="ownerBox" hidden>
   <div class="wrap">
     <p style="margin:0 0 18px;display:flex;gap:10px;flex-wrap:wrap"><a href="#" class="sbtn" style="display:inline-flex">← Back to the booking page</a><a href="#" id="logout" class="sbtn" style="display:inline-flex">Sign out on this device</a></p>
+    <h2>Business overview</h2>
+    <p class="hint" style="margin:0">Only you can see this: it needs your owner key. Money is an estimate from booked prices (free cuts count as 0).</p>
+    <div class="kpis" id="kpis"></div>
     <h2>Emails</h2>
-    <p class="hint" style="margin:0">Only you can see this. Emails go out automatically from your Gmail every 2 hours (08:00–22:00) and are ticked off here when sent.</p>
+    <p class="hint" style="margin:0">Confirmations and reminders go out instantly from the site. Christmas emails and calendar sync run every 1.5 hours (08:00–22:00).</p>
     <p class="hint" id="calState" style="margin:6px 0 0">Loading…</p>
     <div class="photo" id="photoNote" hidden></div>
     <div class="msgc" id="mailBox" style="margin-top:14px"><div class="hd"><b>Instant confirmation emails</b><span id="mailState"></span></div>
@@ -362,14 +366,14 @@ footer .wrap{display:flex;flex-wrap:wrap;justify-content:space-between;gap:10px}
 
 <section class="pub band" id="about">
   <div class="wrap info">
-    <div><h3>Mon–Sat, 12–16</h3><p>Haircuts Monday to Thursday, content cuts Friday and Saturday. Closed Sundays.</p></div>
+    <div><h3>Opening hours</h3><p>Haircuts Monday to Thursday, 12–16. Content cuts Friday and Saturday, 12–18 (book this week or next). Closed Sundays.</p></div>
     <div><h3>Running late?</h3><p>I'll hold your chair for 15 minutes. After that the slot may go to a walk-in.</p></div>
     <div><h3>Change of plans</h3><p>Cancel or move your booking right here, any time before your slot. Lost the email? <a href="#find">Get your link again</a>.</p></div>
     <div><h3>Where</h3><p><a href="https://www.google.com/maps/search/?api=1&amp;query=Ordf%C3%B8rer%20Tveteraas%20gate%201%2C%20Norway" target="_blank" rel="noopener">Ordfører Tveteraas gate 1</a><br>Tap for directions.</p></div>
   </div>
 </section>
 
-<footer class="band" style="padding-block:22px"><div class="wrap"><span>VL.Blendz · Ordfører Tveteraas gate 1 · Mon–Sat 12:00–16:00 · Sun closed · <a href="#find" style="color:inherit">Find my booking</a></span><span class="soc"><a href="https://www.instagram.com/vl.blendz/">Instagram @vl.blendz</a><a href="https://www.tiktok.com/@vl.blendz">TikTok @vl.blendz</a></span></div></footer>
+<footer class="band" style="padding-block:22px"><div class="wrap"><span>VL.Blendz · Ordfører Tveteraas gate 1 · Mon–Thu 12–16 · Fri–Sat 12–18 · Sun closed · <a href="#find" style="color:inherit">Find my booking</a></span><span class="soc"><a href="https://www.instagram.com/vl.blendz/">Instagram @vl.blendz</a><a href="https://www.tiktok.com/@vl.blendz">TikTok @vl.blendz</a></span></div></footer>
 
 <script>
 {
@@ -391,10 +395,10 @@ const longDate=s=>{const d=parseYmd(s);return ['Sunday','Monday','Tuesday','Wedn
 /* the next four weekend days, including today if it is a weekend day */
 const SVC_DAYS={cut:[1,2,3,4],content:[5,6],fresh:[1,2,3,4,5,6]};
 const freshMode=()=>!!(st.free||(st.mine&&st.mine.svc==='fresh'));
-const dayList=()=>{const ok=SVC_DAYS[st.svc]||[1,2,3,4,5,6],out=[],d=new Date();d.setHours(0,0,0,0);const stop=st.svc==='fresh'?d.getFullYear()+'-12-24':'9999';for(let n=0;n<70&&out.length<8;n++){if(ymd(d)>=stop)break;if(ok.includes(d.getDay()))out.push(ymd(d));d.setDate(d.getDate()+1)}return out};
+const dayList=()=>{const ok=SVC_DAYS[st.svc]||[1,2,3,4,5,6],out=[],d=new Date();d.setHours(0,0,0,0);const wk=new Date(d);wk.setDate(wk.getDate()-((d.getDay()+6)%7)+14);const stop=st.svc==='fresh'?d.getFullYear()+'-12-24':st.svc==='content'?ymd(wk):'9999';for(let n=0;n<70&&out.length<8;n++){if(ymd(d)>=stop)break;if(ok.includes(d.getDay()))out.push(ymd(d));d.setDate(d.getDate()+1)}return out};
 const BUSY={days:null};
 /* busy minutes for a day, from the synced calendar; outside the synced range, the regular hours */
-function busyFor(day){const v=BUSY.days&&BUSY.days[day];if(typeof v==='string')return v?v.split(',').map(x=>x.split('-').map(Number)):[];return parseYmd(day).getDay()===0?[[0,1440]]:[[0,OPEN],[CLOSE,1440]]}
+function busyFor(day){const v=BUSY.days&&BUSY.days[day];if(typeof v==='string')return v?v.split(',').map(x=>x.split('-').map(Number)):[];const w=parseYmd(day).getDay();return w===0?[[0,1440]]:[[0,OPEN],[w>=5?18*60:CLOSE,1440]]}
 const FIRST=OPEN-STEP*5,LAST=22*60;
 const ADDRESS='Ordfører Tveteraas gate 1',MAP='https://www.google.com/maps/search/?api=1&query='+encodeURIComponent(ADDRESS+', Norway');
 /* add-to-calendar + directions buttons for the client's own booking */
@@ -428,16 +432,16 @@ const slotKeys=(day,start,mins)=>{const k=[];for(let m=start-((start%15)+15)%15;
 const gridOf=svc=>svc==='content'?120:STEP;
 const firstOn=(svc,from)=>{const g=gridOf(svc);return from+((((OPEN-from)%g)+g)%g)};
 function nowMins(day){const t=new Date();return ymd(t)===day?t.getHours()*60+t.getMinutes():-1}
-function startsFor(day,mins){const out=[],busy=busyFor(day),g=gridOf(st.svc);for(let m=firstOn(st.svc,FIRST);m+mins<=LAST;m+=g){if(busy.some(([a,b])=>m<b&&m+mins>a))continue;const free=slotKeys(day,m,mins).every(k=>!st.taken.has(k));out.push({m,ok:free&&m>nowMins(day)+30})}return out}
+function startsFor(day,mins){const out=[],busy=busyFor(day),g=gridOf(st.svc),c=st.svc==='content';for(let m=c?OPEN:firstOn(st.svc,FIRST);m+mins<=(c?18*60:LAST);m+=g){if(busy.some(([a,b])=>m<b&&m+mins>a))continue;const free=slotKeys(day,m,mins).every(k=>!st.taken.has(k));out.push({m,ok:free&&m>nowMins(day)+30})}return out}
 function freeCount(day){return startsFor(day,svcOf(st.svc).mins).filter(s=>s.ok).length}
 
 function renderSvc(){$('#svc').innerHTML=SERVICES.filter(s=>freshMode()?s.id==='fresh':!s.hidden).map(s=>`<button type="button" class="opt" data-svc="${s.id}" aria-pressed="${s.id===st.svc}"><div class="t"><span class="nm">${s.name}${s.limited?' <em class="lim">LIMITED</em>':''}</span><span>${s.price?s.price+' kr,-':'FREE'}</span></div><div class="dur">≈ ${s.mins>=60?s.mins/60+' hrs':s.mins+' min'}</div><div class="d">${s.desc}</div></button>`).join('')}
 function renderDays(){$('#days').innerHTML=dayList().map(d=>{const x=parseYmd(d),f=freeCount(d);return `<button type="button" class="opt day" data-day="${d}" aria-pressed="${d===st.day}"><div class="w">${WD[x.getDay()]}</div><div class="n">${x.getDate()}</div><div class="m">${MO[x.getMonth()]}</div><div class="f ${f?'':'none'}">${f?f+' free':'Full'}</div></button>`}).join('')}
 function renderSlots(){
   if(!st.day){$('#slots').innerHTML='';$('#slotHint').textContent='Choose a day to see open times.';return}
-  const s=startsFor(st.day,svcOf(st.svc).mins);
+  const s=startsFor(st.day,svcOf(st.svc).mins).filter(x=>st.svc!=='content'||x.ok);
   if(st.time!=null&&!s.find(x=>x.m===st.time&&x.ok))st.time=null;
-  $('#slotHint').textContent=`${longDate(st.day)} · ≈ ${svcOf(st.svc).mins>=60?svcOf(st.svc).mins/60+' hrs':svcOf(st.svc).mins+' min'}. ${st.svc==='content'?'Content cuts run Fridays and Saturdays.':st.svc==='fresh'?'Your free fresh-up: any day Monday to Saturday before 24 December.':'Haircuts run Monday to Thursday.'}`;
+  $('#slotHint').textContent=`${longDate(st.day)} · ≈ ${svcOf(st.svc).mins>=60?svcOf(st.svc).mins/60+' hrs':svcOf(st.svc).mins+' min'}. ${st.svc==='content'?'Content cuts: Fridays and Saturdays, 12:00–18:00, this week and next week.':st.svc==='fresh'?'Your free fresh-up: any day Monday to Saturday before 24 December.':'Haircuts run Monday to Thursday.'}`;
   if(!s.length)$('#slots').innerHTML='<p class="hint">No open times this day. Try another day.</p>';
   if(s.length)$('#slots').innerHTML=s.map(x=>`<button type="button" class="slot" data-t="${x.m}" ${x.ok?'':'disabled'} aria-pressed="${x.m===st.time}">${hm(x.m)}</button>`).join('');
 }
@@ -541,7 +545,7 @@ function messagesFor(b){
   if(booked<=wk)out.push({k:'week',label:'1 week to Xmas',due:wk,pic:true,text:'jul er om 1 uke, hva tid tenker du deg?'});
   return out;
 }
-let OB={list:[],sent:{},clients:{},unsub:{}};
+let OB={list:[],sent:{},clients:{},unsub:{},stats:{}};
 const shortDate=day=>{const d=parseYmd(day);return d.getDate()+' '+MO[d.getMonth()]};
 /* one row per booking; each email is a small status chip (tap a chip to read the text) */
 function renderOutbox(){
@@ -576,13 +580,39 @@ function renderFinder(){
 const ADMIN_KEY='vlb_admin';
 const adminApi=(path,body)=>api('admin/'+path,{body,headers:{'x-admin-key':localStorage.getItem(ADMIN_KEY)||''}});
 let ownerReady=false;
+/* CEO numbers, from bookings + client log */
+const PRICE={cut:150,content:200,fresh:0};
+function priceOf(b){const c=OB.clients[mailKey(b.email)];if(b.svc==='cut'&&c&&cutNo(c,b.id)%3===0)return 0;return PRICE[b.svc]||0}
+function renderKpis(){
+  const today=ymd(new Date()),mon=today.slice(0,7),wk=addDays(today,7),L=OB.list;
+  const sum=a=>a.reduce((t,b)=>t+priceOf(b),0),kr=n=>n.toLocaleString('nb-NO')+' kr';
+  const tday=L.filter(b=>b.day===today).sort((a,b)=>a.start-b.start);
+  const next=L.filter(b=>b.day>=today&&b.day<wk);
+  const mDone=L.filter(b=>b.day.slice(0,7)===mon&&b.day<today),mAhead=L.filter(b=>b.day.slice(0,7)===mon&&b.day>=today);
+  const cl=Object.values(OB.clients),newM=cl.filter(c=>c.first!=='before'&&(c.firstDay||'').slice(0,7)===mon).length;
+  const ret=cl.filter(c=>(c.earlier||0)+Object.keys(c.visits||{}).length>=2).length;
+  const mAll=L.filter(b=>b.day.slice(0,7)===mon),cnt=k=>mAll.filter(b=>b.svc===k).length;
+  const st=OB.stats[mon]||{};
+  const wdC=[0,0,0,0,0,0,0];L.forEach(b=>wdC[parseYmd(b.day).getDay()]++);const top=wdC.indexOf(Math.max(...wdC));
+  const k=(l,v,sub)=>`<div class="kpi"><div class="l">${l}</div><b>${v}</b><span>${sub}</span></div>`;
+  $('#kpis').innerHTML=[
+    k('Today',tday.length,tday.length?tday.map(b=>hm(b.start)).join(' · '):'No appointments'),
+    k('Next 7 days',next.length+' booked',kr(sum(next))+' expected'),
+    k('This month, earned',kr(sum(mDone)),mDone.length+' cuts done · '+kr(sum(mAhead))+' still booked'),
+    k('Clients',cl.length,newM+' new this month · '+ret+' came back'),
+    k('This month by service',`${cnt('cut')} / ${cnt('content')}`,'haircuts / content cuts · '+cnt('fresh')+' free fresh-ups'),
+    k('Cancelled · moved',`${st.cancel||0} · ${st.moved||0}`,'this month'),
+    k('Busiest day',L.length?['Sun','Mon','Tue','Wed','Thu','Fri','Sat'][top]:'–',L.length?wdC[top]+(wdC[top]===1?' booking':' bookings'):'No data yet'),
+    k('Unsubscribed',Object.keys(OB.unsub).length,'from follow-up emails')
+  ].join('');
+}
 async function ownerLoad(){
   const d=await adminApi('data');
   OB.list=d.bookings||[];OB.sent=d.sent||{};OB.mail=!!d.mail;$('#mailState').innerHTML=OB.mail?'<span class="tag">On</span>':'<span class="tag due">Off</span>';$('#mailForm').hidden=OB.mail;$('#mailHelp').hidden=OB.mail;OB.clients=d.clients||{};OB.unsub={};
   for(const [k,v] of Object.entries(d.unsub||{}))OB.unsub[k]=true;
   BUSY.days=(d.busy&&d.busy.days)||BUSY.days;
   $('#calState').textContent=d.busy&&d.busy.at?'Calendar times last synced '+new Date(d.busy.at).toLocaleString('en-GB',{weekday:'short',hour:'2-digit',minute:'2-digit'})+'.':'Calendar not synced yet: the automation does this on its next run.';
-  renderOutbox();renderBookings();renderClients();renderFinder();
+  OB.stats=d.stats||{};renderKpis();renderOutbox();renderBookings();renderClients();renderFinder();
 }
 function ownerInit(){
   if(ownerReady)return;ownerReady=true;

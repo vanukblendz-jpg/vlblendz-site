@@ -12,16 +12,16 @@ Read this first in every new session. Keep it up to date when something changes.
 ## Business facts
 - VL.Blendz, barber. Instagram/TikTok @vl.blendz. Gmail vanukblendz@gmail.com (= vanuk.blendz@gmail.com, same inbox, also the Google Calendar).
 - Address: Ordfører Tveteraas gate 1.
-- Open Mon–Sat 12:00–16:00, Sunday closed.
+- Open Mon–Thu 12:00–16:00 (haircuts), Fri–Sat 12:00–18:00 (content cuts), Sunday closed.
 - Haircut: 45 min, 150 kr, Mon–Thu, starts every 45 min from 12:00.
-- Content cut: 120 min, 200 kr, Fri–Sat, starts every 2 hours from 12:00. Comes with a FREE Christmas fresh-up (45 min, any day before Dec 24), booked through a personal link in the confirmation email.
+- Content cut: 120 min, 200 kr, Fri–Sat 12:00–18:00 (starts 12, 14, 16), bookable only this week and next week. Comes with a FREE Christmas fresh-up (45 min, any day before Dec 24), booked through a personal link in the confirmation email.
 - Running late: chair held 15 minutes.
 - First visit: free white Monster. Every 3rd cut free.
 - Client data deleted 6 months after last visit (do not change this).
 
 ## How it works
 - Repo vanukblendz-jpg/vlblendz-site, deployed on Netlify (free plan, no paid features) at https://vlblendz-site.netlify.app. Pushing to main deploys in about 1 minute.
-- `public/index.html`: the whole site, including the owner view at `#admin` (unlocked with the owner key).
+- `public/index.html`: the whole site, including the owner view at `/owner` (= `#admin`, unlocked with the owner key) with a business overview.
 - `netlify/functions/api.mjs`: the backend (`/api/*`), data in Netlify Blobs. Admin routes need header `X-Admin-Key` = env `ADMIN_KEY`.
 - `netlify/functions/remind.mjs`: runs hourly; sends the evening-before (20:00) and morning-of (09:00) reminders.
 - The site emails clients instantly (Gmail login saved from the owner view): confirmations with a calendar invite, moves, cancellations, reminders, and "find my booking" links.

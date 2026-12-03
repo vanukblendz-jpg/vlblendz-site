@@ -11,6 +11,9 @@ const pad = n => String(n).padStart(2, "0");
 const hm = m => pad(Math.floor(m / 60)) + ":" + pad(m % 60);
 /* taken time is stored in 15-minute chunks, so 45-min and 2-hour grids can't overlap unnoticed */
 const CHUNK = 15;
+/* content cuts: 12:00–18:00, only this week and next week */
+const CONTENT_FROM = 12 * 60, CONTENT_TO = 18 * 60;
+const inTwoWeeks = (today, day) => { const d = dayDiff(today, day); return d >= 0 && d + (weekday(today) + 6) % 7 < 14; };
 const slotKeys = (day, start, mins) => { const k = []; for (let m = start - ((start % CHUNK) + CHUNK) % CHUNK; m < start + mins; m += CHUNK) k.push(day + "_" + hm(m).replace(":", "")); return k; };
 const gridOf = svc => svc === "content" ? 120 : STEP;
 const onGrid = (svc, start) => (((start - OPEN) % gridOf(svc)) + gridOf(svc)) % gridOf(svc) === 0;
@@ -29,7 +32,7 @@ const dayDiff = (a, b) => { const t = s => { const [y, m, d] = s.split("-").map(
 function busyFor(busy, day) {
   const v = busy && busy.days && busy.days[day];
   if (typeof v === "string") return v ? v.split(",").map(x => x.split("-").map(Number)) : [];
-  return weekday(day) === 0 ? [[0, 1440]] : [[0, OPEN], [CLOSE, 1440]];
+  return weekday(day) === 0 ? [[0, 1440]] : [[0, OPEN], [weekday(day) >= 5 ? 18 * 60 : CLOSE, 1440]];
 }
 
 
@@ -107,6 +110,8 @@ async function notifyOwner(subject, text) { const c = await mailCreds(); if (c) 
 
 /* ---- storage ---- */
 const store = () => getStore({ name: "vlblendz", consistency: "strong" });
+/* monthly counters for the business overview (cancellations, moves) */
+async function bump(s, field) { const k = "stats/" + osloNow().day.slice(0, 7), v = (await s.get(k, { type: "json" })) || {}; v[field] = (v[field] || 0) + 1; await s.setJSON(k, v); }
 async function listJSON(s, prefix) {
   const { blobs } = await s.list({ prefix });
   const out = {};
@@ -160,6 +165,7 @@ async function book(s, body) {
   if (diff < 0 || diff > 75) return bad("That day can't be booked.");
   if (!svc.days.includes(weekday(day))) return bad("That service isn't offered that day.");
   if (!onGrid(body.svc, start) || start < FIRST || start + svc.mins > LAST) return bad("That time isn't available.");
+  if (body.svc === "content" && (!inTwoWeeks(osloNow().day, day) || start < CONTENT_FROM || start + svc.mins > CONTENT_TO)) return bad("Content cuts can be booked this week and next week, 12:00–18:00.");
   if (diff === 0 && start <= now.mins + 30) return bad("That time has passed.");
   const busy = await s.get("meta/busy", { type: "json" });
   if (busyFor(busy, day).some(([a, z]) => start < z && start + svc.mins > a)) return bad("That time isn't available.", 409);
@@ -201,7 +207,7 @@ async function place(s, old, f) {
     got.push(k);
   }
   const b = { ...f, id, token: old ? old.token : rand(24), slots: keys, at: Date.now(), uid: (old && (old.uid || old.id)) || f.uid || rand(16), seq: old ? (old.seq || 0) + 1 : 0 };
-  if (old) { b.movedFrom = old.id; await s.setJSON("moved/" + old.id, { to: id }); }
+  if (old) { b.movedFrom = old.id; await s.setJSON("moved/" + old.id, { to: id }); await bump(s, "moved"); }
   await s.setJSON("booking/" + id, b);
   if (old) {
     await freeSlots(s, { ...old, slots: old.slots.filter(k => !keys.includes(k)) });
@@ -240,7 +246,7 @@ async function retire(s, b) {
 async function cancel(s, body) {
   const b = await findMine(s, body.id, body.token);
   if (!b || b.token !== body.token) return bad("Booking not found.", 404);
-  await retire(s, b);
+  await retire(s, b); await bump(s, "cancel");
   if (b.day >= osloNow().day) {
     await sendMail(b.email, "Timen din hos VL.Blendz er avbestilt", `Timen din ${noDate(b.day, b.start)} er avbestilt. Vil du booke en ny tid, finner du ledige tider her: ${SITE}`, null, { b, method: "CANCEL" });
     await notifyOwner("Avbestilling: " + b.name, `${b.name} avbestilte timen ${noDate(b.day, b.start)} på nettsiden.`);
@@ -308,9 +314,9 @@ async function admin(s, req, path, body) {
   if (!key || req.headers.get("x-admin-key") !== key) return bad("Wrong owner key.", 401);
   const [, , what] = path.split("/"); // admin/<what>
   if (what === "data" && req.method === "GET") {
-    const [bookings, sent, clients, unsub, cal, busy] = await Promise.all([listJSON(s, "booking/"), listJSON(s, "sent/"), listJSON(s, "client/"), listJSON(s, "unsub/"), listJSON(s, "cal/"), s.get("meta/busy", { type: "json" })]);
+    const [bookings, sent, clients, unsub, cal, busy, stats] = await Promise.all([listJSON(s, "booking/"), listJSON(s, "sent/"), listJSON(s, "client/"), listJSON(s, "unsub/"), listJSON(s, "cal/"), s.get("meta/busy", { type: "json" }), listJSON(s, "stats/")]);
     for (const b of Object.values(bookings)) { b.link = manageLink(b); if (b.svc === "content") b.freeLink = freeLink(b); delete b.token; delete b.freeOf; }
-    return json({ bookings: Object.values(bookings), sent, clients, unsub, cal, busy, today: osloNow().day, mail: await mailOn() });
+    return json({ bookings: Object.values(bookings), sent, clients, unsub, cal, busy, stats, today: osloNow().day, mail: await mailOn() });
   }
   if (req.method !== "POST") return bad("Use POST.", 405);
   const okKey = v => typeof v === "string" && /^[A-Za-z0-9_\-]{1,160}$/.test(v);
@@ -387,7 +393,7 @@ async function admin(s, req, path, body) {
     case "cancel": {
       const b = await s.get("booking/" + String(body.id || ""), { type: "json" });
       if (!b) return bad("not found", 404);
-      await retire(s, b);
+      await retire(s, b); await bump(s, "cancel");
       let emailed = false;
       if (body.notify && b.day >= osloNow().day) emailed = !!(await sendMail(b.email, "Timen din hos VL.Blendz er avlyst", `Hei ${b.name.split(" ")[0]}! Timen din ${noDate(b.day, b.start)} er dessverre avlyst.${body.reason ? " " + clip(body.reason, 300) : ""} Book en ny tid her: ${SITE} eller send meg en DM på Instagram @vl.blendz.`, null, { b, method: "CANCEL" }));
       return json({ ok: true, emailed });
