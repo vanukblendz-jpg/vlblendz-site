@@ -648,14 +648,17 @@ function visitTag(b){
   else{out.push(`<span class="tag">Returning · cut #${n||totalCuts(c)}</span>`);if(b.firstClaim)out.push('<span class="tag">Ticked "first time" but has been before: no Monster</span>')}
   return out.join(' ');
 }
+/* start times the owner can pick for a service (any grid time 08:15–22:00) */
+function timeOpts(svc,sel){const out=[];for(let m=firstOn(svc,FIRST);m+(svcOf(svc)?.mins||45)<=22*60;m+=gridOf(svc))out.push(`<option value="${m}" ${m===sel?'selected':''}>${hm(m)}</option>`);return out.join('')}
+document.addEventListener('change',e=>{const f=e.target.closest('form.mv');if(f&&e.target.name==='svc'){const cur=+f.start.value;f.start.innerHTML=timeOpts(e.target.value,cur)}});
 function renderBookings(){
   const today=ymd(new Date());
   const list=OB.list.filter(b=>b.day>=today).sort((a,b)=>a.day.localeCompare(b.day)||a.start-b.start);
   const mailNote=OB.mail?'':' (instant email is not set up, so nothing is sent)';
   $('#blist').innerHTML=list.length?list.map(b=>{
-    const open=OB.moving===b.id,times=[];for(let m=firstOn(b.svc,FIRST);m+(svcOf(b.svc)?.mins||45)<=22*60;m+=gridOf(b.svc))times.push(m);
-    const mv=open?`<form class="mv" data-mv="${esc(b.id)}"><div><label>New day</label><input type="date" name="day" value="${esc(b.day)}" min="${ymd(new Date())}" required></div><div><label>New time</label><select name="start">${times.map(m=>`<option value="${m}" ${m===b.start?'selected':''}>${hm(m)}</option>`).join('')}</select></div><label class="chk"><input type="checkbox" name="notify" checked> Email ${esc(b.name.split(' ')[0])} the new time${mailNote}</label><button class="sbtn on" type="submit">Save new time</button><button class="sbtn" type="button" data-mvx="1">Close</button><p class="msg" style="flex-basis:100%;margin:0"></p></form>`:'';
-    return `<div class="bk"><div class="when">${esc(WD[parseYmd(b.day).getDay()])} ${esc(hm(b.start))}</div><div><div class="who">${esc(b.name)} · ${esc(svcOf(b.svc)?.name||'')}</div><div class="sub">${esc(longDate(b.day))}${b.note?' · '+esc(b.note):''}</div><div style="margin-top:6px">${visitTag(b)}</div><div class="acts2"><button type="button" class="sbtn" data-move="${esc(b.id)}">Move</button><button type="button" class="sbtn warn" data-ocancel="${esc(b.id)}">Cancel</button></div></div><span>${esc(b.email||'')}</span>${mv}</div>`}).join(''):'<p class="hint">No bookings yet. They will appear here as soon as someone books.</p>';
+    const open=OB.moving===b.id;
+    const mv=open?`<form class="mv" data-mv="${esc(b.id)}"><div><label>Service</label><select name="svc">${SERVICES.map(s=>`<option value="${s.id}" ${s.id===b.svc?'selected':''}>${esc(s.name)}</option>`).join('')}</select></div><div><label>Day</label><input type="date" name="day" value="${esc(b.day)}" min="${ymd(new Date())}" required></div><div><label>Time</label><select name="start">${timeOpts(b.svc,b.start)}</select></div><label class="chk"><input type="checkbox" name="notify" checked> Email ${esc(b.name.split(' ')[0])} about the change${mailNote}</label><button class="sbtn on" type="submit">Save changes</button><button class="sbtn" type="button" data-mvx="1">Close</button><p class="msg" style="flex-basis:100%;margin:0"></p></form>`:'';
+    return `<div class="bk"><div class="when">${esc(WD[parseYmd(b.day).getDay()])} ${esc(hm(b.start))}</div><div><div class="who">${esc(b.name)} · ${esc(svcOf(b.svc)?.name||'')}</div><div class="sub">${esc(longDate(b.day))}${b.note?' · '+esc(b.note):''}</div><div style="margin-top:6px">${visitTag(b)}</div><div class="acts2"><button type="button" class="sbtn" data-move="${esc(b.id)}">Change</button><button type="button" class="sbtn warn" data-ocancel="${esc(b.id)}">Cancel</button></div></div><span>${esc(b.email||'')}</span>${mv}</div>`}).join(''):'<p class="hint">No bookings yet. They will appear here as soon as someone books.</p>';
 }
 function renderClients(){
   const today=ymd(new Date());
@@ -694,7 +697,7 @@ async function ownerCancel(id,btn){
 }
 async function ownerMove(f){
   const m=f.querySelector('.msg'),btn=f.querySelector('[type=submit]');btn.disabled=true;m.textContent='Saving…';m.className='msg';
-  try{const r=await adminApi('move',{id:f.dataset.mv,day:f.day.value,start:+f.start.value,notify:f.notify.checked});OB.moving=null;await ownerLoad();if(f.notify.checked&&!r.emailed)alert('Moved. The email could not be sent, so let the client know yourself.')}
+  try{const r=await adminApi('move',{id:f.dataset.mv,svc:f.svc.value,day:f.day.value,start:+f.start.value,notify:f.notify.checked});OB.moving=null;await ownerLoad();if(f.notify.checked&&!r.emailed)alert('Moved. The email could not be sent, so let the client know yourself.')}
   catch(e){btn.disabled=false;m.textContent=e.message||'Could not move it.';m.className='msg err'}
 }
 document.addEventListener('submit',e=>{const f=e.target.closest('[data-mv]');if(f){e.preventDefault();ownerMove(f)}});

@@ -100,10 +100,11 @@ async function sendConfirm(s, b, kind = "new") {
         : content ? `yoo da er du klar for time hos Vanuk (vl.blendz) på ${when} og får GRATIS cut før julen, den 24. når som helst. Book tid for din gratis klipp med knappen under, når det passer deg.`
         : `yoo da er du klar for time hos Vanuk (vl.blendz) på ${when}`)
     : kind === "moved" ? `Timen din er flyttet. Ny tid: ${when}. Sees!`
+    : kind === "owner-changed" ? `Hei! Vanuk har endret timen din til ${SVC_NAME[b.svc] || "ny time"}, ${when}.${content ? " Med content cut får du også GRATIS cut før julen, den 24. når som helst. Book den gratis klippen med knappen under." : ""} Passer ikke det, kan du endre eller avbestille med knappen under, eller sende meg en DM på Instagram @vl.blendz.`
     : `Hei! Vanuk har flyttet timen din til ${when}. Passer ikke det, kan du endre eller avbestille med knappen under, eller sende meg en DM på Instagram @vl.blendz.`;
   text += `\n\nAdresse: ${ADDRESS}`;
-  const subject = kind === "new" ? (fresh ? "Din gratis juleklipp er booket" : "Timen din hos VL.Blendz er booket") : "Timen din hos VL.Blendz er flyttet";
-  const id = await sendMail(b.email, subject, text, content && kind === "new" ? [FREE_BTN(b), CHANGE(b), MAP_BTN] : [CHANGE(b), MAP_BTN], String(b.id).startsWith("test_") ? null : { b, method: "REQUEST" });
+  const subject = kind === "new" ? (fresh ? "Din gratis juleklipp er booket" : "Timen din hos VL.Blendz er booket") : kind === "owner-changed" ? "Timen din hos VL.Blendz er endret" : "Timen din hos VL.Blendz er flyttet";
+  const id = await sendMail(b.email, subject, text, content && (kind === "new" || kind === "owner-changed") ? [FREE_BTN(b), CHANGE(b), MAP_BTN] : [CHANGE(b), MAP_BTN], String(b.id).startsWith("test_") ? null : { b, method: "REQUEST" });
   if (id && !String(b.id).startsWith("test_")) await s.setJSON("sent/" + b.id + "_confirm", { at: Date.now(), via: "site", messageId: id });
   return !!id;
 }
@@ -476,13 +477,13 @@ async function admin(s, req, path, body) {
       /* owner moves a booking: any grid time, only clashes with other bookings are refused */
       const old = await s.get("booking/" + String(body.id || ""), { type: "json" });
       if (!old) return bad("not found", 404);
-      const day = String(body.day || ""), start = +body.start, svc = SERVICES[old.svc];
-      if (!/^\d{4}-\d{2}-\d{2}$/.test(day) || !Number.isInteger(start) || !onGrid(old.svc, start) || start < FIRST || start + svc.mins > 24 * 60) return bad("Pick a valid day and time.");
+      const day = String(body.day || ""), start = +body.start, sid = SERVICES[body.svc] ? body.svc : old.svc, svc = SERVICES[sid];
+      if (!/^\d{4}-\d{2}-\d{2}$/.test(day) || !Number.isInteger(start) || !onGrid(sid, start) || start < FIRST || start + svc.mins > 24 * 60) return bad("Pick a valid day and time.");
       const { id: _i, token: _t, slots: _s, at: _a, movedFrom: _m, link: _l, ...keep } = old;
-      const b = await place(s, old, { ...keep, day, start });
+      const b = await place(s, old, { ...keep, svc: sid, day, start });
       if (!b) return bad("That time clashes with another booking.", 409);
       let emailed = false;
-      if (body.notify) emailed = await sendConfirm(s, b, "owner-moved");
+      if (body.notify) emailed = await sendConfirm(s, b, sid !== old.svc ? "owner-changed" : "owner-moved");
       else await s.setJSON("sent/" + b.id + "_confirm", { at: Date.now(), via: "owner-silent" });
       return json({ ok: true, id: b.id, emailed });
     }
