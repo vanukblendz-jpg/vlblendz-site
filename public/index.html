@@ -647,7 +647,7 @@ function visitTag(b){
   if(!c)return b.firstClaim?'<span class="tag">Says first time</span>':'';
   const n=cutNo(c,key),out=[];
   if(n&&n%3===0)out.push(FREE+' <span class="tag">cut #'+n+'</span>');
-  if(c.first===key)out.push(c.drink?'<span class="tag">1st visit · Monster given</span>':`<button type="button" class="sbtn drink" data-drink="${esc(mailKey(b.email))}">1st visit: free white Monster · mark given</button>`);
+  if(c.first===key)out.push(c.drink?`<span class="tag">1st visit · Monster given</span> <button type="button" class="sbtn" data-undrink="${esc(mailKey(b.email))}">Undo</button>`:`<button type="button" class="sbtn drink" data-drink="${esc(mailKey(b.email))}">1st visit: free white Monster · mark given</button>`);
   else{out.push(`<span class="tag">Returning · cut #${n||totalCuts(c)}</span>`);if(b.firstClaim)out.push('<span class="tag">Ticked "first time" but has been before: no Monster</span>')}
   return out.join(' ');
 }
@@ -669,7 +669,7 @@ function renderClients(){
   $('#clog').innerHTML=rows.length?rows.map(([k,c])=>{
     const t=totalCuts(c),up=Object.entries(c.visits||{}).some(([key,day])=>day>=today&&cutNo(c,key)%3===0);
     const fc=up?FREE+' booked':(t+1)%3===0?FREE+' next time':`at cut #${Math.ceil((t+1)/3)*3}`;
-    return `<tr><td data-l="Name">${esc(c.name||'')}</td><td data-l="Email">${esc(c.email||k)}${OB.unsub[k]?' <span class="tag">Unsubscribed</span>':''}</td><td data-l="Cuts">${t}</td><td data-l="Free cut">${fc}</td><td data-l="First visit">${c.first==='before'?'Before the site':esc(c.firstDay?longDate(c.firstDay):'')}</td><td data-l="Monster">${c.drink?(c.first==='before'?'Not eligible':'Given'):'<button type="button" class="sbtn drink" data-drink="'+esc(k)+'">Mark given</button>'}</td></tr>`}).join(''):'<tr><td colspan="6">No clients yet.</td></tr>';
+    return `<tr><td data-l="Name">${esc(c.name||'')}</td><td data-l="Email">${esc(c.email||k)}${OB.unsub[k]?' <span class="tag">Unsubscribed</span>':''}</td><td data-l="Cuts">${t}</td><td data-l="Free cut">${fc}</td><td data-l="First visit">${c.first==='before'?'Before the site':esc(c.firstDay?longDate(c.firstDay):'')}</td><td data-l="Monster">${c.drink?(c.first==='before'?'Not eligible':'Given <button type="button" class="sbtn" data-undrink="'+esc(k)+'">Undo</button>'):'<button type="button" class="sbtn drink" data-drink="'+esc(k)+'">Mark given</button>'}</td></tr>`}).join(''):'<tr><td colspan="6">No clients yet.</td></tr>';
   $('#ccount').textContent=rows.length?`${rows.length} client${rows.length===1?'':'s'} · ${rows.reduce((a,[,c])=>a+totalCuts(c),0)} cuts logged`:'';
 }
 async function addPast(e){
@@ -681,9 +681,9 @@ async function addPast(e){
   try{await adminApi('client',{key:k,data:{name,email,first:'before',earlier:n,firstDay:'',visits:{},drink:true,at:Date.now()}});$('#cVisits').value='1';m.textContent=`${name} added as a returning client.`;m.className='msg';$('#cName').value='';$('#cPhone').value='';await ownerLoad()}
   catch(err){m.textContent='Could not save. Try again.';m.className='msg err'}
 }
-async function markDrink(k,btn){
-  if(!OB.clients[k])return;btn.disabled=true;
-  try{await adminApi('client',{key:k,patch:{drink:true}});await ownerLoad()}catch(e){btn.disabled=false;btn.textContent='Could not save'}
+async function markDrink(k,btn,undo){
+  if(!OB.clients[k])return;if(undo&&!confirm('Undo "Monster given"?'))return;btn.disabled=true;
+  try{await adminApi('client',{key:k,patch:{drink:!undo}});await ownerLoad()}catch(e){btn.disabled=false;btn.textContent='Could not save'}
 }
 async function toggleSent(key,btn){
   btn.disabled=true;
@@ -718,6 +718,7 @@ document.addEventListener('click',e=>{
   const fx=e.target.closest('[data-fix]');if(fx){$('#email').value=fx.dataset.fix;showFix();renderTicket();return}
   const c=e.target.closest('[data-copy]');if(c){navigator.clipboard.writeText(c.dataset.copy).then(()=>{c.textContent='Copied';setTimeout(()=>c.textContent='Copy text',1500)},()=>{c.textContent='Select and copy manually'});return}
   const dk=e.target.closest('[data-drink]');if(dk){markDrink(dk.dataset.drink,dk);return}
+  const ud=e.target.closest('[data-undrink]');if(ud){markDrink(ud.dataset.undrink,ud,true);return}
   const sb=e.target.closest('[data-sent]');if(sb){toggleSent(sb.dataset.sent,sb);return}
 });
 $('#form').addEventListener('input',renderTicket);
