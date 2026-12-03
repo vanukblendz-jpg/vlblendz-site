@@ -771,7 +771,8 @@ $('#unsubForm').addEventListener('submit',async e=>{
     pickDay();render();setTimeout(()=>$('#book').scrollIntoView({behavior:'smooth'}),100);
   }
   if(window.FROM_LINK){if(!st.mine){note.hidden=false;note.textContent='That booking has already been cancelled or changed. Pick a new time below.'}setTimeout(()=>$('#book').scrollIntoView({behavior:'smooth'}),100)}
-  setInterval(()=>{if(!st.busy&&!document.hidden)loadAvail().then(()=>{renderDays();renderSlots();renderTicket()}).catch(()=>{})},30000);
+  const refresh=()=>{if(!st.busy&&!document.hidden&&!st.done)loadAvail().then(()=>{renderDays();renderSlots();renderTicket()}).catch(()=>{})};
+  setInterval(refresh,15000);document.addEventListener('visibilitychange',refresh);addEventListener('focus',refresh);
 })();
 }
 </script>
