@@ -28,3 +28,8 @@ Read this first in every new session. Keep it up to date when something changes.
 - Instant Google Calendar: once the owner pastes a service account key in the owner view (stored in blob meta/gcal), the site adds/moves/deletes calendar events itself on every booking change (`gcalPut`/`gcalDrop` in api.mjs).
 - A Claude scheduled task, "VL.Blendz booking emails", runs every 1.5 hours from 08:00 to 22:00 (two schedules). It syncs Google Calendar both ways, sends Christmas emails (content cuts only), answers replies, and runs the daily 6-month cleanup. Its instructions live in the scheduled task itself, so when the email rules change, update both schedules.
 - Commits: author "VL.Blendz" <vanukblendz@users.noreply.github.com>.
+
+## Netlify credits (important)
+- Free plan: every production deploy (= every push to main) costs credits. On 3 Dec 2026 about 25 pushes used up the month's credits: production deploys are paused until the cycle resets on 2 January.
+- Batch changes: test locally, then push once. Never push small fixes one by one.
+- Not yet live (pushed while paused): "Undo Monster given" button and removal of the pre-Christmas finder.
