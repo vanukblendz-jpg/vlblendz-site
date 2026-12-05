@@ -11,7 +11,7 @@ Read this first in every new session. Keep it up to date when something changes.
 
 ## Business facts
 - VL.Blendz, barber. Instagram/TikTok @vl.blendz. Gmail vanukblendz@gmail.com (= vanuk.blendz@gmail.com, same inbox, also the Google Calendar).
-- Address: Ordfører Tveteraas gate 1.
+- Address: Ordfører Tveteraas gate 1. Website shows only the area (Jåttå / Hinna, Stavanger) before booking; exact address only after booking (done screen, emails, calendar invite).
 - Open Mon–Thu 12:00–16:00 (haircuts), Fri–Sat 12:00–18:00 (content cuts), Sunday closed.
 - Haircut: 45 min, 150 kr, Mon–Thu, starts every 45 min from 12:00.
 - Content cut: 120 min, 200 kr, Fri–Sat 12:00–18:00 (starts 12, 14, 16), bookable only this week and next week. Comes with a FREE Christmas fresh-up (45 min, any day before Dec 24), booked through a personal link in the confirmation email.
@@ -32,4 +32,4 @@ Read this first in every new session. Keep it up to date when something changes.
 ## Netlify credits (important)
 - Free plan: every production deploy (= every push to main) costs credits. On 3 Dec 2026 about 25 pushes used up the month's credits: production deploys are paused until the cycle resets on 2 January.
 - Batch changes: test locally, then push once. Never push small fixes one by one.
-- Not yet live (pushed while paused): "Undo Monster given" button and removal of the pre-Christmas finder.
+- Not yet live (pushed while paused): "Undo Monster given" button and removal of the pre-Christmas finder, area-instead-of-address on the site.
