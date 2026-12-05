@@ -14,7 +14,7 @@ Read this first in every new session. Keep it up to date when something changes.
 - Address: Ordfører Tveteraas gate 1. Website shows only the area (Jåttå / Hinna, Stavanger) before booking; exact address only after booking (done screen, emails, calendar invite).
 - Open Mon–Thu 12:00–16:00 (haircuts), Fri–Sat 12:00–18:00 (content cuts), Sunday closed.
 - Haircut: 45 min, 150 kr, Mon–Thu, starts every 45 min from 12:00.
-- Content cut: 120 min, 200 kr, Fri–Sat 12:00–18:00 (starts 12, 14, 16), bookable only this week and next week. Comes with a FREE Christmas fresh-up (45 min, any day before Dec 24), booked through a personal link in the confirmation email.
+- Content cut: 120 min, 200 kr, Fri–Sat 12:00–18:00 (starts 12, 14, 16), bookable only this week and next week. Comes with a FREE Christmas fresh-up (45 min, any day before Dec 24), booked through a personal link in the confirmation email. Customers mistake it for a free cut: always say it is a paid 200 kr haircut while he films content, and the free fresh-up is the bonus.
 - Running late: chair held 15 minutes.
 - First visit: free white Monster. Every 3rd cut free.
 - Client data deleted 6 months after last visit (do not change this).
