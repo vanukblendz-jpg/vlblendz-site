@@ -32,11 +32,23 @@ label.c{display:flex;gap:10px;font-size:14px;color:var(--mute);margin:6px 0}labe
 .btn{background:var(--red);color:#fff;border:0;border-radius:12px;font:700 16px "DM Sans";padding:14px 22px}
 footer{color:var(--mute);font-size:14px;padding:30px 0 10px;border-top:1px solid var(--line);margin-top:34px}
 footer a{color:inherit}
+
+.opt{position:relative}
+.opt.on{border-color:var(--red);background:#fff;box-shadow:0 6px 18px rgba(216,38,45,.18)}
+.badge{position:absolute;top:-10px;right:10px;background:#f5b400;color:#111;font:700 11px "DM Sans";padding:3px 8px;border-radius:99px}
+.bonus{display:inline-block;margin-top:6px;background:#fff4cc;color:#7a5600;font-weight:700;font-size:13px;padding:3px 8px;border-radius:8px}
+.day small.left{color:#127a4a;font-weight:700}.day.on small.left{color:#fff}
+.t{border-color:#bfe5cf;background:#f1fbf5;color:#0f5c37}
+.t.on{background:var(--red);border-color:var(--red);color:#fff;box-shadow:0 6px 16px rgba(216,38,45,.3)}
+.hot{color:var(--red);font-weight:700;font-size:14px;margin:10px 0 0}
+.btn{box-shadow:0 8px 20px rgba(216,38,45,.4);padding:15px 26px}
+.free{display:inline-block;background:#f5b400;color:#111;font-weight:700;font-size:13px;padding:4px 10px;border-radius:99px;margin-top:12px}
 </style></head><body>
 <header><div class="wrap">
   <div class="brand">VL.Blendz</div>
   <h1>Book your cut</h1>
   <div class="meta">📍 Jåttå / Hinna, Stavanger<br>Mon–Thu 12–16 · Fri–Sat 12–18 (content cuts)</div>
+  <span class="free">🥤 First visit: free Monster · every 3rd cut free</span>
   <div class="pics"><img src="cut1.jpg" alt=""><img src="cut2.jpg" alt=""><img src="cut3.jpg" alt=""></div>
 </div></header>
 
@@ -44,15 +56,15 @@ footer a{color:inherit}
   <h2>1. Service</h2>
   <div class="svc">
     <div class="opt on"><b>Haircut</b><span>45 min · 150 kr<br>A normal cut.</span></div>
-    <div class="opt"><b>Content cut</b><span>2 h · 200 kr<br>Haircut while I film content.<br>Bonus: a free fresh-up before Christmas.</span></div>
+    <div class="opt"><span class="badge">LIMITED</span><b>Content cut</b><span>2 h · 200 kr<br>Haircut while I film content.</span><br><span class="bonus">🎁 + free Xmas fresh-up</span></div>
   </div>
 
   <h2>2. Time</h2>
   <div class="row">
-    <div class="day on"><small>Mon</small><b>7</b></div><div class="day"><small>Tue</small><b>8</b></div><div class="day"><small>Wed</small><b>9</b></div><div class="day"><small>Thu</small><b>10</b></div><div class="day"><small>Mon</small><b>14</b></div><div class="day"><small>Tue</small><b>15</b></div>
+    <div class="day on"><small>Mon</small><b>7</b><small class="left">3 left</small></div><div class="day"><small>Tue</small><b>8</b><small class="left">5 left</small></div><div class="day"><small>Wed</small><b>9</b><small class="left">2 left</small></div><div class="day"><small>Thu</small><b>10</b><small class="left">5 left</small></div><div class="day"><small>Mon</small><b>14</b><small class="left">5 left</small></div><div class="day"><small>Tue</small><b>15</b><small class="left">4 left</small></div>
   </div>
   <div class="times"><div class="t on">13:30</div><div class="t">14:15</div><div class="t">15:00</div></div>
-  <p class="note">Exact address comes in your confirmation.</p>
+  <p class="hot">🔥 Only 3 times left on Monday</p><p class="note">Exact address comes in your confirmation.</p>
 
   <h2>3. You</h2>
   <input placeholder="Name"><input type="email" placeholder="Email">
