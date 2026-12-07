@@ -143,7 +143,7 @@ async function gcal(s, method, path, body) {
 const gEvent = b => {
   const mins = (SERVICES[b.svc] || { mins: 45 }).mins, t = m => `${b.day}T${hm(m)}:00`;
   return { summary: `${SVC_NAME[b.svc] || "Klipp"}: ${b.name}`, status: "confirmed", location: ADDRESS, start: { dateTime: t(b.start), timeZone: TZ }, end: { dateTime: t(b.start + mins), timeZone: TZ },
-    description: `Email: ${b.email}\nMessage: ${b.note || "-"}\nBooked on vlblendz-site.netlify.app [vlb]` };
+    description: `Email: ${b.email}\nMessage: ${b.note || "-"}${b.parent ? `\nParent: ${b.parent}` : ""}\nBooked on vlblendz-site.netlify.app [vlb]` };
 };
 /* new or moved booking: keep the same calendar event when moving */
 async function gcalPut(s, b, old) {
@@ -217,7 +217,7 @@ async function book(s, body) {
   if (!/^\d{4}-\d{2}-\d{2}$/.test(day) || !Number.isInteger(start)) return bad("Pick a day and time.");
   if (!name) return bad("Add your name.");
   if (!emailOk(email)) return bad("Add a valid email.");
-  if (!body.terms || !body.mkt || (body.svc === "content" && !body.film)) return bad("Accept the terms to continue.");
+  if (!body.terms || (body.svc === "content" && !body.film)) return bad("Accept the terms to continue.");
   if (body.svc === "fresh" && day >= osloNow().day.slice(0, 4) + "-12-24") return bad("The free fresh-up must be before 24 December.");
   const now = osloNow(), diff = dayDiff(now.day, day);
   if (diff < 0 || diff > 75) return bad("That day can't be booked.");
@@ -232,6 +232,17 @@ async function book(s, body) {
   let old = null;
   if (body.id && body.token) old = await findMine(s, body.id, body.token);
 
+  /* content cuts are filmed: 18+ confirms, under 18 needs a parent's name and phone */
+  let parent = "";
+  if (body.svc === "content") {
+    if (body.minor) {
+      const pn = clip(body.parentName, 80), pp = clip(body.parentPhone, 30);
+      if (!pn || !/^\+?[\d\s]{8,}$/.test(pp)) return bad("Under 18: add a parent's name and phone number.");
+      parent = `${pn}, ${pp}`;
+    } else if (!body.adult && !(old && old.svc === "content")) return bad("Content cuts: confirm you are 18 or older, or add a parent.");
+    if (!parent && old && old.parent) parent = old.parent;
+  }
+
   /* the free fresh-up: only with the link from a content cut, once per content cut */
   let freeOf = null;
   if (body.svc === "fresh") {
@@ -244,16 +255,21 @@ async function book(s, body) {
     }
   } else if (old && old.svc === "fresh") return bad("Your free fresh-up can only be moved to another time, not changed to another service.");
 
-  const fields = { day, start, svc: body.svc, name, email, note, terms: "v1", film: body.svc === "content", mkt: true, firstClaim: !!body.firstClaim };
+  const fields = { day, start, svc: body.svc, name, email, note, terms: "v1", film: body.svc === "content", mkt: !!body.mkt, firstClaim: !!body.firstClaim };
   if (freeOf) fields.freeOf = freeOf;
+  if (parent) fields.parent = parent;
   if (freeOf && !old) { const r = await s.setJSON("free/" + freeOf, { at: Date.now() }, { onlyIfNew: true }); if (!r.modified) return bad("You have already booked your free fresh-up.", 409); }
+  const known = !!body.mkt || !!old || !!(await s.get("client/" + mailKey(email), { type: "json" })) || !!(await s.get("unsub/" + mailKey(email), { type: "json" }));
   const b = await place(s, old, fields);
+  /* no follow-up emails unless they ticked the box (new clients only; returning clients keep their earlier choice) */
+  if (!known)
+    await s.setJSON("unsub/" + mailKey(email), { email, at: Date.now(), via: "booking" });
   if (!b && freeOf && !old) await s.delete("free/" + freeOf);
   if (!b) return bad("Someone just took that time. Please pick another.", 409);
   const emailed = await sendConfirm(s, b, old ? "moved" : "new");
   const what = `${SVC_NAME[b.svc] || "Time"}: ${noDate(b.day, b.start)}`;
   await notifyOwner(old ? `Flyttet: ${b.name} – ${noDate(b.day, b.start)}` : `Ny booking: ${b.name} – ${noDate(b.day, b.start)}`,
-    `${old ? `${b.name} flyttet timen sin.\nFør: ${noDate(old.day, old.start)}\nNå: ` : `${b.name} har booket.\n`}${what}\nE-post: ${b.email}${b.note ? `\nMelding: ${b.note}` : ""}\n\nSe alle timer: ${SITE}/owner`, b);
+    `${old ? `${b.name} flyttet timen sin.\nFør: ${noDate(old.day, old.start)}\nNå: ` : `${b.name} har booket.\n`}${what}\nE-post: ${b.email}${b.note ? `\nMelding: ${b.note}` : ""}${b.parent ? `\nForelder (under 18): ${b.parent}` : ""}\n\nSe alle timer: ${SITE}/owner`, b);
   return json({ booking: publicBooking(b), id: b.id, token: b.token, emailed });
 }
 

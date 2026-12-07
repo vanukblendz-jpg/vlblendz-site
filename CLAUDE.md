@@ -32,4 +32,6 @@ Read this first in every new session. Keep it up to date when something changes.
 ## Netlify credits (important)
 - Free plan: every production deploy (= every push to main) costs credits. On 3 Dec 2026 about 25 pushes used up the month's credits: production deploys are paused until the cycle resets on 2 January.
 - Batch changes: test locally, then push once. Never push small fixes one by one.
-- Not yet live (pushed while paused): "Undo Monster given" button and removal of the pre-Christmas finder, area-instead-of-address on the site.
+- Not yet live (pushed while paused): "Undo Monster given" button and removal of the pre-Christmas finder, area-instead-of-address on the site, legal fixes (self-hosted fonts, business details in terms, optional follow-up emails, under-18 parent name+phone for content cuts, privacy line), Confirm-tap fix.
+- Follow-up emails are opt-in: a new client who leaves the box unticked gets an unsub/ record (via "booking"), so the automation's follow-ups skip them.
+- Content cut under 18: booking stores `parent` (name, phone); shown in owner view, owner alert and calendar.

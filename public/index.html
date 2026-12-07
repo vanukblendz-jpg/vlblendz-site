@@ -4,9 +4,11 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>VL.Blendz Booking</title>
-<link rel="preconnect" href="https://fonts.googleapis.com">
-<link href="https://fonts.googleapis.com/css2?family=Anton&family=DM+Sans:opsz,wght@9..40,400;9..40,500;9..40,700&display=swap" rel="stylesheet">
+<link rel="preload" href="/fonts/anton.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="/fonts/dm-sans.woff2" as="font" type="font/woff2" crossorigin>
 <style>
+@font-face{font-family:Anton;src:url(/fonts/anton.woff2) format("woff2");font-weight:400;font-display:swap}
+@font-face{font-family:"DM Sans";src:url(/fonts/dm-sans.woff2) format("woff2");font-weight:100 1000;font-display:swap}
 /* VOICE everyday: a friendly neighbourhood barber, confident and clean
    IDEA the barbershop itself: a striped pole, a chalk price board, a paper appointment ticket
    PICTURE the booking board is the picture: days, a wall of time slots, and a torn ticket that fills as you choose
@@ -279,8 +281,13 @@ footer .wrap{display:flex;flex-wrap:wrap;justify-content:space-between;gap:10px}
           <div class="full"><label for="note">Anything needed on top? (optional)</label><textarea id="note" placeholder="E.g. mid fade, take 2 cm off the top, keep the curls…"></textarea></div>
           <div class="full agree">
             <label class="chk"><input type="checkbox" id="tTerms"><span>I accept the <a href="#terms" id="openTerms">booking terms and privacy notice</a>, including emails about this booking (confirmation and reminders).</span></label>
-            <label class="chk" id="filmRow" hidden><input type="checkbox" id="tFilm"><span>Content cut: I agree to be filmed and photographed, and that VL.Blendz may post it on Instagram and TikTok. Under 18? A parent agrees on your behalf.</span></label>
-            <label class="chk"><input type="checkbox" id="tFollow"><span>I agree to get follow-up emails from VL.Blendz, including Christmas offers. Every email has an unsubscribe button.</span></label>
+            <label class="chk" id="filmRow" hidden><input type="checkbox" id="tFilm"><span>Content cut: I agree to be filmed and photographed, and that VL.Blendz may post it on Instagram and TikTok. </span></label>
+            <div id="ageRow" hidden style="margin-top:4px"><p style="margin:0 0 6px;font-weight:700">How old are you?</p>
+              <label class="chk"><input type="radio" name="age" id="aAdult"><span>18 or older</span></label>
+              <label class="chk"><input type="radio" name="age" id="aMinor"><span>Under 18: a parent must agree to the filming</span></label>
+              <div id="parentRow" hidden style="gap:8px;margin-top:6px"><div><label for="pName">Parent's name</label><input id="pName" autocomplete="off"></div><div><label for="pPhone">Parent's phone</label><input id="pPhone" type="tel" inputmode="tel" placeholder="+47 ..."></div><p class="hint" style="margin:0">I may call to check before filming.</p></div>
+            </div>
+            <label class="chk"><input type="checkbox" id="tFollow"><span>Optional: send me follow-up emails from VL.Blendz, like Christmas offers. Every email has an unsubscribe button.</span></label>
             <label class="chk first"><input type="checkbox" id="tFirst"><span><b>First time at VL.Blendz?</b> Tick this and see what you get.</span></label>
           </div>
         </form>
@@ -297,18 +304,20 @@ footer .wrap{display:flex;flex-wrap:wrap;justify-content:space-between;gap:10px}
               <li>Content cut: limited spots. The free fresh-up must be used before 24 December.</li>
             </ul>
             <h4>Filming (content cuts only)</h4>
-            <p>If you book a content cut, you agree to be filmed and photographed during the cut and that VL.Blendz may post it on Instagram and TikTok. If you later want a post taken down, message me and I'll remove it.</p>
+            <p>If you book a content cut, you agree to be filmed and photographed during the cut and that VL.Blendz may post it on Instagram and TikTok. If you later want a post taken down, message me and I'll remove it. Under 18: a parent must agree, and I may call them to check.</p>
             <h4>Emails</h4>
-            <p>By booking you agree to emails about your booking (confirmation, a reminder the evening before and one on the morning of) and to follow-up emails from VL.Blendz, including Christmas offers. Every email has an unsubscribe button: press it, or reply STOPP, and you won't get any more follow-ups, offers or news. Emails about a booking you make later are still sent.</p>
+            <p>By booking you agree to emails about your booking (confirmation, a reminder the evening before and one on the morning of) Follow-up emails from VL.Blendz (like Christmas offers) are only sent if you tick that box. Every email has an unsubscribe button: press it, or reply STOPP, and you won't get any more follow-ups, offers or news. Emails about a booking you make later are still sent.</p>
             <h4>Your information</h4>
             <ul>
-              <li><b>What:</b> your name, email address, booking details and the note you write.</li>
-              <li><b>Why:</b> to manage your booking, email you about it, check first-visit offers and free cuts, and send you follow-ups until you unsubscribe.</li>
-              <li><b>Where:</b> stored on this website (hosted by Netlify), in my Google Calendar, and emails are sent from my Gmail. It is never sold or shared for anyone else's marketing.</li>
+              <li><b>What:</b> your name, email address, booking details and the note you write. For content cuts under 18, also a parent's name and phone.</li>
+              <li><b>Why:</b> to manage your booking, email you about it, check first-visit offers and free cuts, and, if you said yes, send you follow-ups until you unsubscribe.</li>
+              <li><b>Where:</b> stored on this website (hosted by Netlify), in my Google Calendar, and emails are sent from my Gmail. It is never sold or shared for anyone else's marketing. This site has no cookies or tracking. Your browser saves your booking link on your device so you can see or change your booking later.</li>
               <li><b>How long:</b> deleted 6 months after your last visit, or sooner if you ask.</li>
               <li><b>Your rights:</b> you can ask to see, correct or delete your information, or withdraw consent, at any time.</li>
               <li><b>Contact:</b> Vanuk, VL.Blendz, vanukblendz@gmail.com, +47 40853508 or Instagram @vl.blendz. You can also complain to Datatilsynet (the Norwegian Data Protection Authority).</li>
             </ul>
+            <h4>Business details</h4>
+            <p>VL.Blendz, run by Vanuk. Ordfører Tveteraas gate 1, Stavanger. vanukblendz@gmail.com · +47 40853508.</p>
           </div>
         </details>
       </section>
@@ -444,22 +453,23 @@ function renderSlots(){
 }
 function renderTicket(){
   const t=$('#ticket');
-  if(st.done){const b=st.done;t.innerHTML=`<div class="top"><span class="disp">You're booked</span>${poleMini()}</div><div class="done"><div class="tick"><svg width="30" height="30" viewBox="0 0 24 24"><path d="M5 12.5l4.5 4.5L19 7.5" fill="none" stroke="#fff" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/></svg></div><h3>${esc(hm(b.start))}, ${esc(longDate(b.day))}</h3><p style="margin:0;color:var(--mute)">${esc(svcOf(b.svc)?.name||'')} · ${esc(svcOf(b.svc)?.mins||'')} min · ${svcOf(b.svc)?.price?esc(svcOf(b.svc).price)+' kr,-':'FREE'}</p><p style="margin:14px 0 0">See you then, ${esc(b.name.split(' ')[0])}. Your time is locked in. A confirmation is on its way to ${esc(b.email)}.</p><p style="margin:6px 0 0;color:var(--mute)">${esc(ADDRESS)}</p><p style="margin:16px 0 0;font-weight:700">Add it to your calendar so you don't forget:</p>${calBtns(b)}<p class="hint" style="margin:14px 0 0;font-size:13px">No email? Check spam, promotions and trash, and mark it "Not spam" so reminders reach you. Your booking is confirmed either way.</p><button class="btn ghost" id="again" type="button">Done</button></div>`;return}
+  if(st.done){const b=st.done;t._h=null;t.innerHTML=`<div class="top"><span class="disp">You're booked</span>${poleMini()}</div><div class="done"><div class="tick"><svg width="30" height="30" viewBox="0 0 24 24"><path d="M5 12.5l4.5 4.5L19 7.5" fill="none" stroke="#fff" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/></svg></div><h3>${esc(hm(b.start))}, ${esc(longDate(b.day))}</h3><p style="margin:0;color:var(--mute)">${esc(svcOf(b.svc)?.name||'')} · ${esc(svcOf(b.svc)?.mins||'')} min · ${svcOf(b.svc)?.price?esc(svcOf(b.svc).price)+' kr,-':'FREE'}</p><p style="margin:14px 0 0">See you then, ${esc(b.name.split(' ')[0])}. Your time is locked in. A confirmation is on its way to ${esc(b.email)}.</p><p style="margin:6px 0 0;color:var(--mute)">${esc(ADDRESS)}</p><p style="margin:16px 0 0;font-weight:700">Add it to your calendar so you don't forget:</p>${calBtns(b)}<p class="hint" style="margin:14px 0 0;font-size:13px">No email? Check spam, promotions and trash, and mark it "Not spam" so reminders reach you. Your booking is confirmed either way.</p><button class="btn ghost" id="again" type="button">Done</button></div>`;return}
   const s=svcOf(st.svc),name=$('#name').value.trim(),email=$('#email').value.trim();
   const row=(k,v)=>`<div class="row"><dt>${k}</dt><dd class="${v?'':'empty'}">${v?esc(v):'—'}</dd></div>`;
-  const agreed=$('#tTerms').checked&&$('#tFollow').checked&&(st.svc!=='content'||$('#tFilm').checked);
+  const agreed=$('#tTerms').checked&&(st.svc!=='content'||($('#tFilm').checked&&ageOk()));
   const ready=st.day&&st.time!=null&&name&&emailOk(email)&&agreed;
   const end=st.time!=null?st.time+s.mins:null;
-  t.innerHTML=`<div class="top"><span class="disp">Your appointment</span>${poleMini()}</div>
+  const h=`<div class="top"><span class="disp">Your appointment</span>${poleMini()}</div>
   <dl>${row('Service',s.name)}${row('Day',st.day?longDate(st.day):'')}${row('Time',st.time!=null?hm(st.time)+'–'+hm(end):'')}${row('Name',name)}${$('#note').value.trim()?row('Message',$('#note').value.trim()):''}</dl>
   ${$('#tFirst').checked?monsterPop():''}
   <div class="tear"></div>
   <div class="foot"><div class="total"><span>${s.price?'Pay in the chair':'Included with your content cut'}</span><span class="disp">${s.price?s.price+' kr,-':'FREE'}</span></div>
   <button class="btn" id="confirm" type="button" ${ready&&!st.busy?'':'disabled'}>${st.busy?'Booking…':st.mine?'Move my booking here':'Confirm booking'}</button>
   <p class="msg" id="msg">${ready?'':esc(nextHint(name,email))}</p></div>`;
+  if(t._h!==h){t._h=h;t.innerHTML=h}
 }
 const emailOk=e=>/^[^\s@]+@[^\s@]+\.[a-z]{2,}$/i.test(e);
-function nextHint(name,email){if(!st.day)return 'Pick a day to continue.';if(st.time==null)return 'Pick a time to continue.';if(!name)return 'Add your name.';if(!emailOk(email))return 'Add a valid email. Your confirmation comes by email.';if(!$('#tTerms').checked)return 'Accept the booking terms to continue.';if(!$('#tFollow').checked)return 'Tick the follow-up emails box to continue.';if(st.svc==='content'&&!$('#tFilm').checked)return 'Content cuts are filmed: tick the filming box to continue.';return ''}
+function nextHint(name,email){if(!st.day)return 'Pick a day to continue.';if(st.time==null)return 'Pick a time to continue.';if(!name)return 'Add your name.';if(!emailOk(email))return 'Add a valid email. Your confirmation comes by email.';if(!$('#tTerms').checked)return 'Accept the booking terms to continue.';if(st.svc==='content'&&!$('#tFilm').checked)return 'Content cuts are filmed: tick the filming box to continue.';if(st.svc==='content'&&!ageOk())return isMinor()?'Under 18: add a parent\'s name and phone number.':'Content cuts: tell us if you are 18 or older.';return ''}
 const monsterPop=()=>`<div class="pop"><svg viewBox="0 0 60 120" aria-hidden="true"><defs><linearGradient id="cw" x1="0" x2="1"><stop offset="0" stop-color="#cfd6de"/><stop offset=".35" stop-color="#ffffff"/><stop offset=".7" stop-color="#eef1f4"/><stop offset="1" stop-color="#b9c2cc"/></linearGradient><linearGradient id="cs" x1="0" x2="1"><stop offset="0" stop-color="#8d97a3"/><stop offset=".4" stop-color="#f4f6f8"/><stop offset="1" stop-color="#7d8794"/></linearGradient></defs><ellipse cx="30" cy="116" rx="22" ry="3" fill="#000" opacity=".18"/><path d="M12 10 Q30 4 48 10 L50 18 L10 18Z" fill="url(#cs)"/><rect x="9" y="17" width="42" height="92" rx="5" fill="url(#cw)"/><path d="M10 108 Q30 116 50 108 L49 112 Q30 119 11 112Z" fill="url(#cs)"/><rect x="9" y="40" width="42" height="3" fill="#9fb3c8" opacity=".7"/><rect x="9" y="86" width="42" height="3" fill="#9fb3c8" opacity=".7"/><text x="30" y="70" text-anchor="middle" font-family="Anton,Impact,sans-serif" font-size="12" fill="#5b6b7c" transform="rotate(-90 30 66)">WHITE</text><rect x="14" y="20" width="5" height="85" rx="2.5" fill="#fff" opacity=".8"/></svg><div><b>Welcome to the chair!</b><span>Your first visit comes with a free white Monster, on me.</span></div></div>`;
 const poleMini=()=>`<svg viewBox="0 0 12 28" aria-hidden="true"><rect x="2" y="2" width="8" height="24" rx="2" fill="url(#pst)"/></svg>`;
 function renderMine(){
@@ -467,7 +477,9 @@ function renderMine(){
   if(!b||st.done||b.day<ymd(new Date())){box.innerHTML='';return}
   box.innerHTML=`<div class="notice" style="background:color-mix(in srgb,var(--ok) 12%,var(--card));color:var(--ink);display:flex;flex-wrap:wrap;gap:12px;align-items:center;justify-content:space-between"><span><b>You're booked:</b> ${esc(svcOf(b.svc)?.name||'')}, ${esc(longDate(b.day))} at ${esc(hm(b.start))}. Pick a new time below to move it.</span><button type="button" class="btn ghost" id="cancel" style="width:auto;margin:0;min-height:44px;padding:0 18px">Cancel booking</button></div>`;
 }
-function render(){$('#filmRow').hidden=st.svc!=='content';renderSvc();renderDays();renderSlots();renderTicket();renderMine()}
+const isMinor=()=>$('#aMinor').checked;
+const ageOk=()=>$('#aAdult').checked||(isMinor()&&$('#pName').value.trim()&&/^\+?[\d\s]{8,}$/.test($('#pPhone').value.trim()));
+function render(){$('#filmRow').hidden=$('#ageRow').hidden=st.svc!=='content';$('#parentRow').hidden=!isMinor();renderSvc();renderDays();renderSlots();renderTicket();renderMine()}
 
 function setMsg(text,err){const m=$('#msg');if(m){m.textContent=text;m.className='msg'+(err?' err':'')}}
 
@@ -491,7 +503,7 @@ async function confirm(){
   st.busy=true;renderTicket();
   try{
     const ref=myRef();
-    const body={day:st.day,start:st.time,svc:s.id,name,email,note,terms:true,mkt:$('#tFollow').checked,film:$('#tFilm').checked,firstClaim:$('#tFirst').checked};
+    const body={day:st.day,start:st.time,svc:s.id,name,email,note,terms:true,mkt:$('#tFollow').checked,film:$('#tFilm').checked,adult:$('#aAdult').checked,minor:isMinor(),parentName:$('#pName').value.trim(),parentPhone:$('#pPhone').value.trim(),firstClaim:$('#tFirst').checked};
     if(st.free){body.freeId=st.free.id;body.freeToken=st.free.token}
     else if(st.mine&&ref){body.id=ref.id;body.token=ref.token}
     const r=await api('book',{body});
@@ -640,7 +652,7 @@ function renderBookings(){
   $('#blist').innerHTML=list.length?list.map(b=>{
     const open=OB.moving===b.id;
     const mv=open?`<form class="mv" data-mv="${esc(b.id)}"><div><label>Service</label><select name="svc">${SERVICES.map(s=>`<option value="${s.id}" ${s.id===b.svc?'selected':''}>${esc(s.name)}</option>`).join('')}</select></div><div><label>Day</label><input type="date" name="day" value="${esc(b.day)}" min="${ymd(new Date())}" required></div><div><label>Time</label><select name="start">${timeOpts(b.svc,b.start)}</select></div><label class="chk"><input type="checkbox" name="notify" checked> Email ${esc(b.name.split(' ')[0])} about the change${mailNote}</label><button class="sbtn on" type="submit">Save changes</button><button class="sbtn" type="button" data-mvx="1">Close</button><p class="msg" style="flex-basis:100%;margin:0"></p></form>`:'';
-    return `<div class="bk"><div class="when">${esc(WD[parseYmd(b.day).getDay()])} ${esc(hm(b.start))}</div><div><div class="who">${esc(b.name)} · ${esc(svcOf(b.svc)?.name||'')}</div><div class="sub">${esc(longDate(b.day))}${b.note?' · '+esc(b.note):''}</div><div style="margin-top:6px">${visitTag(b)}</div><div class="acts2"><button type="button" class="sbtn" data-move="${esc(b.id)}">Change</button><button type="button" class="sbtn warn" data-ocancel="${esc(b.id)}">Cancel</button></div></div><span>${esc(b.email||'')}</span>${mv}</div>`}).join(''):'<p class="hint">No bookings yet. They will appear here as soon as someone books.</p>';
+    return `<div class="bk"><div class="when">${esc(WD[parseYmd(b.day).getDay()])} ${esc(hm(b.start))}</div><div><div class="who">${esc(b.name)} · ${esc(svcOf(b.svc)?.name||'')}</div><div class="sub">${esc(longDate(b.day))}${b.note?' · '+esc(b.note):''}${b.parent?' · <b>Under 18, parent: '+esc(b.parent)+'</b>':''}</div><div style="margin-top:6px">${visitTag(b)}</div><div class="acts2"><button type="button" class="sbtn" data-move="${esc(b.id)}">Change</button><button type="button" class="sbtn warn" data-ocancel="${esc(b.id)}">Cancel</button></div></div><span>${esc(b.email||'')}</span>${mv}</div>`}).join(''):'<p class="hint">No bookings yet. They will appear here as soon as someone books.</p>';
 }
 function renderClients(){
   const today=ymd(new Date());
@@ -702,7 +714,7 @@ document.addEventListener('click',e=>{
 });
 $('#form').addEventListener('input',renderTicket);
 $('#email').addEventListener('input',showFix);$('#email').addEventListener('change',showFix);$('#emailFix').addEventListener('mousedown',e=>e.preventDefault());
-$('#form').addEventListener('change',renderTicket);
+$('#form').addEventListener('change',()=>{$('#parentRow').hidden=!isMinor();renderTicket()});
 $('#openTerms').addEventListener('click',e=>{e.preventDefault();const t=$('#terms');t.open=true;t.scrollIntoView({behavior:'smooth',block:'start'})});
 $('#form').addEventListener('submit',e=>e.preventDefault());
 
