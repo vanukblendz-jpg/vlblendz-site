@@ -1,6 +1,7 @@
 import { getStore } from "@netlify/blobs";
 import nodemailer from "nodemailer";
 import crypto from "node:crypto";
+import dns from "node:dns/promises";
 
 /* ---- shared rules (keep in step with public/index.html) ---- */
 const STEP = 45, OPEN = 12 * 60, CLOSE = 16 * 60, FIRST = OPEN - STEP * 5, LAST = 22 * 60;
@@ -19,6 +20,18 @@ const slotKeys = (day, start, mins) => { const k = []; for (let m = start - ((st
 const gridOf = svc => svc === "content" ? 120 : STEP;
 const onGrid = (svc, start) => (((start - OPEN) % gridOf(svc)) + gridOf(svc)) % gridOf(svc) === 0;
 const emailOk = e => /^[^\s@]+@[^\s@]+\.[a-z]{2,}$/i.test(e);
+/* does the email's domain exist and take mail? Unsure (slow DNS, other errors) counts as yes */
+const gone = e => e && (e.code === "ENOTFOUND" || e.code === "ENODATA");
+async function domainOk(email) {
+  const dom = String(email).split("@")[1] || "";
+  const check = (async () => {
+    try { const mx = await dns.resolveMx(dom); return !mx.every(m => !m.exchange || m.exchange === "."); }
+    catch (e) { if (!gone(e)) return true; try { await dns.resolve4(dom); return true; } catch (e2) { if (!gone(e2)) return true; }
+      /* only say no if lookups work at all (gmail.com resolves) */
+      try { await dns.resolveMx("gmail.com"); return false; } catch (e3) { return true; } }
+  })();
+  return Promise.race([check, new Promise(res => setTimeout(() => res(true), 2500))]);
+}
 const mailKey = e => { let v = String(e || "").trim().toLowerCase(); const at = v.indexOf("@"); if (at > 0 && /@(gmail|googlemail)\.com$/.test(v)) v = v.slice(0, at).split("+")[0].replace(/\./g, "") + "@gmail.com"; return v.replace(/[^a-z0-9]/g, "_"); };
 const rand = n => { const a = new Uint8Array(n); crypto.getRandomValues(a); return Array.from(a, b => "abcdefghijklmnopqrstuvwxyz0123456789"[b % 36]).join(""); };
 const clip = (v, n) => String(v ?? "").trim().slice(0, n);
@@ -217,6 +230,7 @@ async function book(s, body) {
   if (!/^\d{4}-\d{2}-\d{2}$/.test(day) || !Number.isInteger(start)) return bad("Pick a day and time.");
   if (!name) return bad("Add your name.");
   if (!emailOk(email)) return bad("Add a valid email.");
+  if (!(await domainOk(email))) return bad(`That email doesn't exist: we can't find "@${email.split("@")[1]}". Check the spelling.`);
   if (!body.terms || (body.svc === "content" && !body.film)) return bad("Accept the terms to continue.");
   if (body.svc === "fresh" && day >= osloNow().day.slice(0, 4) + "-12-24") return bad("The free fresh-up must be before 24 December.");
   const now = osloNow(), diff = dayDiff(now.day, day);
@@ -523,6 +537,7 @@ export default async (req) => {
     if (path === "availability" && req.method === "GET") return await availability(s);
     if (path === "mine" && req.method === "GET") return await mine(s, url);
     if (path === "free" && req.method === "GET") return await freeInfo(s, url);
+    if (path === "checkemail" && req.method === "GET") { const e = clip(url.searchParams.get("e"), 120).toLowerCase(); return json({ ok: emailOk(e) && await domainOk(e) }); }
     if (path === "book" && req.method === "POST") return await book(s, body);
     if (path === "cancel" && req.method === "POST") return await cancel(s, body);
     if (path === "ics" && req.method === "GET") return await icsFile(s, url);

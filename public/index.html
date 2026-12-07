@@ -195,6 +195,7 @@ footer a{color:#fff}
 .info{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:28px}
 .info a{color:inherit}
 .cal{display:flex;flex-wrap:wrap;gap:8px;justify-content:center;margin-top:14px}.cal .sbtn{display:inline-flex;text-decoration:none}
+.err{margin:6px 0 0;font-size:14px;font-weight:700;color:var(--red)}
 .fix{margin:6px 0 0;font-size:14px;color:var(--ink)}.fix button{font:inherit;font-weight:700;background:none;border:0;color:var(--red);text-decoration:underline;cursor:pointer;padding:0 0 0 6px}
 @media(max-width:900px){.info{grid-template-columns:repeat(2,minmax(0,1fr))}}
 .info h3{font-family:Anton,Impact,sans-serif;font-weight:400;font-size:24px;margin:0 0 6px}
@@ -277,7 +278,7 @@ footer .wrap{display:flex;flex-wrap:wrap;justify-content:space-between;gap:10px}
         <h2><span class="num">3</span>You</h2>
         <form id="form" class="fields" novalidate>
           <div><label for="name">Name</label><input id="name" autocomplete="name" placeholder="Jordan Lee" required></div>
-          <div><label for="email">Email (for your confirmation and reminders)</label><input id="email" type="email" inputmode="email" autocomplete="email" placeholder="navn@gmail.com" required><p class="fix" id="emailFix" hidden></p></div>
+          <div><label for="email">Email (for your confirmation and reminders)</label><input id="email" type="email" inputmode="email" autocomplete="email" placeholder="navn@gmail.com" required><p class="fix" id="emailFix" hidden></p><p class="err" id="emailErr" role="alert" hidden></p></div>
           <div class="full"><label for="note">Anything needed on top? (optional)</label><textarea id="note" placeholder="E.g. mid fade, take 2 cm off the top, keep the curls…"></textarea></div>
           <div class="full agree">
             <label class="chk"><input type="checkbox" id="tTerms"><span>I accept the <a href="#terms" id="openTerms">booking terms and privacy notice</a>, including emails about this booking (confirmation and reminders).</span></label>
@@ -418,6 +419,11 @@ function emailFix(e){
   const best=DOMS.map(x=>[x,osa(dom,x)]).sort((a,b)=>a[1]-b[1])[0];
   return best[1]===1?m[1]+'@'+best[0]:'';
 }
+let emChk='';
+async function checkEmail(){const v=$('#email').value.trim().toLowerCase(),el=$('#emailErr');el.hidden=true;if(!v)return;
+  if(!emailOk(v)){el.textContent="That email isn't valid. It should look like navn@gmail.com.";el.hidden=false;return}
+  if(emailFix(v))return;
+  emChk=v;try{const r=await api('checkemail?e='+encodeURIComponent(v));if(emChk!==v||$('#email').value.trim().toLowerCase()!==v)return;if(!r.ok){el.textContent=`That email doesn't exist: we can't find "@${v.split('@')[1]}". Check the spelling.`;el.hidden=false}}catch(e){}}
 function showFix(){const el=$('#emailFix'),f=emailFix($('#email').value);el.hidden=!f;if(f)el.innerHTML=`Did you mean <b>${esc(f)}</b>?<button type="button" data-fix="${esc(f)}">Yes, fix it</button>`}
 
 const st={svc:'cut',day:null,time:null,taken:new Set(),mine:null,busy:false,done:null};
@@ -706,7 +712,7 @@ document.addEventListener('click',e=>{
   const sb=e.target.closest('[data-sent]');if(sb){toggleSent(sb.dataset.sent,sb);return}
 });
 $('#form').addEventListener('input',renderTicket);
-$('#email').addEventListener('input',showFix);$('#email').addEventListener('change',showFix);$('#emailFix').addEventListener('mousedown',e=>e.preventDefault());
+$('#email').addEventListener('input',()=>{showFix();$('#emailErr').hidden=true});$('#email').addEventListener('change',()=>{showFix();checkEmail()});$('#emailFix').addEventListener('mousedown',e=>e.preventDefault());
 $('#form').addEventListener('change',()=>{$('#parentRow').hidden=!isMinor();renderTicket()});
 $('#openTerms').addEventListener('click',e=>{e.preventDefault();const t=$('#terms');t.open=true;t.scrollIntoView({behavior:'smooth',block:'start'})});
 $('#form').addEventListener('submit',e=>e.preventDefault());
