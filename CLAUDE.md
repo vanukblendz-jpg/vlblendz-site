@@ -34,4 +34,5 @@ Read this first in every new session. Keep it up to date when something changes.
 - Batch changes: test locally, then push once. Never push small fixes one by one.
 - Site redesigned 7 Dec 2026: simple 3 steps (Service, Time, You), Monster strip + 3 photos in the hero, green free times, no info cards (late/find in footer). Example mockup in /mockup (not served).
 - Follow-up emails are opt-in: a new client who leaves the box unticked gets an unsub/ record (via "booking"), so the automation's follow-ups skip them.
+- Bounced emails: the site reads the Gmail inbox over IMAP (same app password, `bouncedSince` in api.mjs). The done screen asks `/api/delivery` 7 s and 25 s after booking; if the confirmation bounced it shows a box to type the right email (`/api/fixemail` updates the booking and resends). The 10-min remind run also flags bounces from the last 2 days (blob bounce/<id>), alerts the owner, skips reminders to dead emails, and the owner view tags them.
 - Content cut under 18: booking stores `parent` (name, phone); shown in owner view, owner alert and calendar.

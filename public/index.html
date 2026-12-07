@@ -195,6 +195,7 @@ footer a{color:#fff}
 .info{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:28px}
 .info a{color:inherit}
 .cal{display:flex;flex-wrap:wrap;gap:8px;justify-content:center;margin-top:14px}.cal .sbtn{display:inline-flex;text-decoration:none}
+.bounce{margin:16px 0 0;padding:14px;border:2px solid var(--red);border-radius:12px;background:light-dark(#fdf0f0,#2a1214);text-align:left}.bounce p{margin:6px 0 10px}.bounce form{display:grid;gap:8px}.bok{margin:12px 0 0;font-weight:700;color:var(--ok)}
 .err{margin:6px 0 0;font-size:14px;font-weight:700;color:var(--red)}
 .fix{margin:6px 0 0;font-size:14px;color:var(--ink)}.fix button{font:inherit;font-weight:700;background:none;border:0;color:var(--red);text-decoration:underline;cursor:pointer;padding:0 0 0 6px}
 @media(max-width:900px){.info{grid-template-columns:repeat(2,minmax(0,1fr))}}
@@ -452,7 +453,7 @@ function renderSlots(){
 }
 function renderTicket(){
   const t=$('#ticket');
-  if(st.done){const b=st.done;t._h=null;t.innerHTML=`<div class="top"><span class="disp">You're booked</span>${poleMini()}</div><div class="done"><div class="tick"><svg width="30" height="30" viewBox="0 0 24 24"><path d="M5 12.5l4.5 4.5L19 7.5" fill="none" stroke="#fff" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/></svg></div><h3>${esc(hm(b.start))}, ${esc(longDate(b.day))}</h3><p style="margin:0;color:var(--mute)">${esc(svcOf(b.svc)?.name||'')} · ${esc(svcOf(b.svc)?.mins||'')} min · ${svcOf(b.svc)?.price?esc(svcOf(b.svc).price)+' kr,-':'FREE'}</p><p style="margin:14px 0 0">See you then, ${esc(b.name.split(' ')[0])}. Your time is locked in. A confirmation is on its way to ${esc(b.email)}.</p><p style="margin:6px 0 0;color:var(--mute)">${esc(ADDRESS)}</p><p style="margin:16px 0 0;font-weight:700">Add it to your calendar so you don't forget:</p>${calBtns(b)}<p class="hint" style="margin:14px 0 0;font-size:13px">No email? Check spam, promotions and trash, and mark it "Not spam" so reminders reach you. Your booking is confirmed either way.</p><button class="btn ghost" id="again" type="button">Done</button></div>`;return}
+  if(st.done){const b=st.done;const h=`<div class="top"><span class="disp">You're booked</span>${poleMini()}</div><div class="done"><div class="tick"><svg width="30" height="30" viewBox="0 0 24 24"><path d="M5 12.5l4.5 4.5L19 7.5" fill="none" stroke="#fff" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/></svg></div><h3>${esc(hm(b.start))}, ${esc(longDate(b.day))}</h3><p style="margin:0;color:var(--mute)">${esc(svcOf(b.svc)?.name||'')} · ${esc(svcOf(b.svc)?.mins||'')} min · ${svcOf(b.svc)?.price?esc(svcOf(b.svc).price)+' kr,-':'FREE'}</p><p style="margin:14px 0 0">See you then, ${esc(b.name.split(' ')[0])}. Your time is locked in. A confirmation is on its way to ${esc(b.email)}.</p>${bounceBox()}<p style="margin:6px 0 0;color:var(--mute)">${esc(ADDRESS)}</p><p style="margin:16px 0 0;font-weight:700">Add it to your calendar so you don't forget:</p>${calBtns(b)}<p class="hint" style="margin:14px 0 0;font-size:13px">No email? Check spam, promotions and trash, and mark it "Not spam" so reminders reach you. Your booking is confirmed either way.</p><button class="btn ghost" id="again" type="button">Done</button></div>`;if(t._h!==h){t._h=h;t.innerHTML=h}return}
   const s=svcOf(st.svc),name=$('#name').value.trim(),email=$('#email').value.trim();
   const row=(k,v)=>`<div class="row"><dt>${k}</dt><dd class="${v?'':'empty'}">${v?esc(v):'—'}</dd></div>`;
   const agreed=$('#tTerms').checked&&(st.svc!=='content'||($('#tFilm').checked&&ageOk()));
@@ -476,6 +477,10 @@ function renderMine(){
   if(!b||st.done||b.day<ymd(new Date())){box.innerHTML='';return}
   box.innerHTML=`<div class="notice" style="background:color-mix(in srgb,var(--ok) 12%,var(--card));color:var(--ink);display:flex;flex-wrap:wrap;gap:12px;align-items:center;justify-content:space-between"><span><b>You're booked:</b> ${esc(svcOf(b.svc)?.name||'')}, ${esc(longDate(b.day))} at ${esc(hm(b.start))}. Pick a new time below to move it.</span><button type="button" class="btn ghost" id="cancel" style="width:auto;margin:0;min-height:44px;padding:0 18px">Cancel booking</button></div>`;
 }
+const bounceBox=()=>st.fixed?`<p class="bok">✓ Confirmation sent to ${esc(st.fixed)}</p>`:!st.bounce?'':`<div class="bounce" role="alert"><b>⚠ Your email didn't work</b><p>${esc(st.bounce.email)} doesn't exist, so your confirmation and reminders can't reach you. Type the right email:</p><form id="bfix"><input id="bEmail" type="email" inputmode="email" autocomplete="email" placeholder="navn@gmail.com" required><button class="btn" type="submit">Send confirmation</button></form><p class="err" id="bMsg"></p></div>`;
+function watchDelivery(ref){[7000,25000].forEach(ms=>setTimeout(async()=>{if(!st.done||st.bounce)return;try{const r=await api('delivery?id='+encodeURIComponent(ref.id)+'&token='+encodeURIComponent(ref.token));if(r.bounced&&st.done){st.bounce={...ref,email:r.email};st.fixed=null;renderTicket()}}catch(e){}},ms))}
+document.addEventListener('submit',async e=>{if(e.target.id!=='bfix')return;e.preventDefault();const v=$('#bEmail').value.trim().toLowerCase(),m=$('#bMsg'),btn=e.target.querySelector('button');if(!emailOk(v)){m.textContent="That email isn't valid. It should look like navn@gmail.com.";return}
+  btn.disabled=true;m.textContent='';try{const r=await api('fixemail',{body:{id:st.bounce.id,token:st.bounce.token,email:v}});const ref=st.bounce;st.done={...st.done,email:r.email};st.bounce=null;st.fixed=r.email;renderTicket();watchDelivery(ref)}catch(er){m.textContent=er.message||'Something went wrong. DM me on Instagram @vl.blendz.';btn.disabled=false}});
 const isMinor=()=>$('#aMinor').checked;
 const ageOk=()=>$('#aAdult').checked||(isMinor()&&$('#pName').value.trim()&&/^\+?[\d\s]{8,}$/.test($('#pPhone').value.trim()));
 function render(){$('#filmRow').hidden=$('#ageRow').hidden=st.svc!=='content';$('#parentRow').hidden=!isMinor();renderSvc();renderDays();renderSlots();renderTicket();renderMine()}
@@ -507,7 +512,7 @@ async function confirm(){
     else if(st.mine&&ref){body.id=ref.id;body.token=ref.token}
     const r=await api('book',{body});
     localStorage.setItem(MINE_KEY,JSON.stringify({id:r.id,token:r.token}));
-    st.mine=r.booking;st.done=r.booking;st.time=null;st.free=null;
+    st.mine=r.booking;st.done=r.booking;st.bounce=null;st.fixed=null;st.time=null;st.free=null;watchDelivery({id:r.id,token:r.token});
     try{await loadAvail()}catch(e){}
   }catch(e){
     st.busy=false;try{await loadAvail()}catch(x){}render();
@@ -607,7 +612,7 @@ function renderKpis(){
 }
 async function ownerLoad(){
   const d=await adminApi('data');
-  OB.list=d.bookings||[];OB.sent=d.sent||{};OB.mail=!!d.mail;$('#mailState').innerHTML=OB.mail?'<span class="tag">On</span>':'<span class="tag due">Off</span>';$('#mailForm').hidden=OB.mail;$('#mailHelp').hidden=OB.mail;OB.clients=d.clients||{};OB.unsub={};
+  OB.list=d.bookings||[];OB.bounce=d.bounce||{};OB.sent=d.sent||{};OB.mail=!!d.mail;$('#mailState').innerHTML=OB.mail?'<span class="tag">On</span>':'<span class="tag due">Off</span>';$('#mailForm').hidden=OB.mail;$('#mailHelp').hidden=OB.mail;OB.clients=d.clients||{};OB.unsub={};
   for(const [k,v] of Object.entries(d.unsub||{}))OB.unsub[k]=true;
   BUSY.days=(d.busy&&d.busy.days)||BUSY.days;
   $('#calState').textContent=d.busy&&d.busy.at?'Calendar times last synced '+new Date(d.busy.at).toLocaleString('en-GB',{weekday:'short',hour:'2-digit',minute:'2-digit'})+'.':'Calendar not synced yet: the automation does this on its next run.';
@@ -651,7 +656,7 @@ function renderBookings(){
   $('#blist').innerHTML=list.length?list.map(b=>{
     const open=OB.moving===b.id;
     const mv=open?`<form class="mv" data-mv="${esc(b.id)}"><div><label>Service</label><select name="svc">${SERVICES.map(s=>`<option value="${s.id}" ${s.id===b.svc?'selected':''}>${esc(s.name)}</option>`).join('')}</select></div><div><label>Day</label><input type="date" name="day" value="${esc(b.day)}" min="${ymd(new Date())}" required></div><div><label>Time</label><select name="start">${timeOpts(b.svc,b.start)}</select></div><label class="chk"><input type="checkbox" name="notify" checked> Email ${esc(b.name.split(' ')[0])} about the change${mailNote}</label><button class="sbtn on" type="submit">Save changes</button><button class="sbtn" type="button" data-mvx="1">Close</button><p class="msg" style="flex-basis:100%;margin:0"></p></form>`:'';
-    return `<div class="bk"><div class="when">${esc(WD[parseYmd(b.day).getDay()])} ${esc(hm(b.start))}</div><div><div class="who">${esc(b.name)} · ${esc(svcOf(b.svc)?.name||'')}</div><div class="sub">${esc(longDate(b.day))}${b.note?' · '+esc(b.note):''}${b.parent?' · <b>Under 18, parent: '+esc(b.parent)+'</b>':''}</div><div style="margin-top:6px">${visitTag(b)}</div><div class="acts2"><button type="button" class="sbtn" data-move="${esc(b.id)}">Change</button><button type="button" class="sbtn warn" data-ocancel="${esc(b.id)}">Cancel</button></div></div><span>${esc(b.email||'')}</span>${mv}</div>`}).join(''):'<p class="hint">No bookings yet. They will appear here as soon as someone books.</p>';
+    return `<div class="bk"><div class="when">${esc(WD[parseYmd(b.day).getDay()])} ${esc(hm(b.start))}</div><div><div class="who">${esc(b.name)} · ${esc(svcOf(b.svc)?.name||'')}</div><div class="sub">${esc(longDate(b.day))}${b.note?' · '+esc(b.note):''}${b.parent?' · <b>Under 18, parent: '+esc(b.parent)+'</b>':''}</div><div style="margin-top:6px">${OB.bounce&&OB.bounce[b.id]&&OB.bounce[b.id].email===b.email?'<span class="tag" style="background:#fde2e2;color:#a40000">⚠ Email bounced: DM them</span> ':''}${visitTag(b)}</div><div class="acts2"><button type="button" class="sbtn" data-move="${esc(b.id)}">Change</button><button type="button" class="sbtn warn" data-ocancel="${esc(b.id)}">Cancel</button></div></div><span>${esc(b.email||'')}</span>${mv}</div>`}).join(''):'<p class="hint">No bookings yet. They will appear here as soon as someone books.</p>';
 }
 function renderClients(){
   const today=ymd(new Date());

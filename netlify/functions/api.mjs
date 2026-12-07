@@ -2,6 +2,7 @@ import { getStore } from "@netlify/blobs";
 import nodemailer from "nodemailer";
 import crypto from "node:crypto";
 import dns from "node:dns/promises";
+import { ImapFlow } from "imapflow";
 
 /* ---- shared rules (keep in step with public/index.html) ---- */
 const STEP = 45, OPEN = 12 * 60, CLOSE = 16 * 60, FIRST = OPEN - STEP * 5, LAST = 22 * 60;
@@ -123,6 +124,66 @@ async function sendConfirm(s, b, kind = "new") {
   return !!id;
 }
 /* alert to the owner only (no unsubscribe footer). Skipped when the owner books with his own email: he gets the customer email anyway */
+/* emails that bounced ("Address not found") since a time: read from the Gmail inbox over IMAP with the same app password */
+async function bouncedSince(sinceMs) {
+  const c = await mailCreds(), out = new Set();
+  if (!c) return out;
+  const client = new ImapFlow({ host: "imap.gmail.com", port: 993, secure: true, auth: { user: c.user, pass: c.pass }, logger: false });
+  const work = (async () => {
+    await client.connect();
+    const lock = await client.getMailboxLock("INBOX");
+    try {
+      const uids = await client.search({ from: "mailer-daemon", since: new Date(sinceMs - 864e5) }, { uid: true });
+      if (uids && uids.length) for await (const m of client.fetch(uids.slice(-40), { source: true, internalDate: true }, { uid: true })) {
+        if (m.internalDate && new Date(m.internalDate).getTime() < sinceMs - 60e3) continue;
+        const t = m.source.toString("utf8");
+        for (const x of t.matchAll(/Final-Recipient:\s*rfc822;\s*<?([^\s<>;]+@[^\s<>;]+)/gi)) out.add(x[1].toLowerCase());
+      }
+    } finally { lock.release(); }
+    await client.logout();
+  })();
+  try { await Promise.race([work, new Promise((_, no) => setTimeout(() => no(new Error("imap timeout")), 7000))]); }
+  catch (e) { console.error("bounce check", e.message); try { client.close(); } catch (e2) {} }
+  return out;
+}
+const isBounced = (bounces, b) => !!(bounces[b.id] && bounces[b.id].email === b.email);
+async function flagBounce(s, b) {
+  const f = await s.get("bounce/" + b.id, { type: "json" });
+  if (f && f.email === b.email) return;
+  await s.setJSON("bounce/" + b.id, { email: b.email, at: Date.now() });
+  await notifyOwner("E-posten til en kunde virker ikke", `E-posten ${b.email} (${b.name}) finnes ikke, så bekreftelsen kom ikke fram.\nTime: ${noDate(b.day, b.start)}\n\nSiden ber kunden rette e-posten. Kan du, send en DM så han får beskjed.`, b);
+}
+/* the done screen asks a few seconds after booking: did the confirmation bounce? */
+async function delivery(s, url) {
+  const b = await findMine(s, url.searchParams.get("id"), url.searchParams.get("token"));
+  if (!b) return json({ bounced: false });
+  const f = await s.get("bounce/" + b.id, { type: "json" });
+  if (f && f.email === b.email) return json({ bounced: true, email: b.email });
+  const sent = await s.get("sent/" + b.id + "_confirm", { type: "json" });
+  if (!sent || Date.now() - sent.at > 6 * 3600e3) return json({ bounced: false });
+  if ((await bouncedSince(sent.at)).has(b.email)) { await flagBounce(s, b); return json({ bounced: true, email: b.email }); }
+  return json({ bounced: false });
+}
+/* the client types the right email: update the booking and send the confirmation again */
+async function fixEmail(s, body) {
+  const b = await findMine(s, body.id, body.token);
+  if (!b) return bad("Booking not found.", 404);
+  const f = await s.get("bounce/" + b.id, { type: "json" });
+  if (!f || f.email !== b.email) return bad("Your email already works.", 409);
+  const email = clip(body.email, 120).toLowerCase();
+  if (!emailOk(email)) return bad("That email isn't valid. It should look like navn@gmail.com.");
+  if (email === b.email) return bad("That's the same email that didn't work. Check the spelling.");
+  if (!(await domainOk(email))) return bad(`That email doesn't exist: we can't find "@${email.split("@")[1]}". Check the spelling.`);
+  await unlogVisit(s, b);
+  const nb = { ...b, email };
+  await s.setJSON("booking/" + b.id, nb);
+  await logVisit(s, nb);
+  await s.delete("sent/" + b.id + "_confirm");
+  const emailed = await sendConfirm(s, nb, "new").catch(() => false);
+  await notifyOwner("Kunden rettet e-posten sin", `${b.name} rettet e-posten fra ${b.email} til ${email}. Bekreftelsen er sendt på nytt.\nTime: ${noDate(b.day, b.start)}`, nb);
+  return json({ ok: true, email, emailed });
+}
+
 async function notifyOwner(subject, text, b) {
   const c = await mailCreds();
   if (!c || (b && mailKey(b.email) === mailKey(c.user))) return;
@@ -378,9 +439,17 @@ async function resend(s, body) {
 
 /* reminders, checked every 10 min: day before at 20:00, morning of at 09:00; booked after that time = 30 min after booking */
 async function remind(s) {
-  const now = osloNow(), sent = new Set(Object.keys(await listJSON(s, "sent/"))), out = { evening: 0, morning: 0 };
-  for (const b of Object.values(await listJSON(s, "booking/"))) {
-    if (String(b.id).startsWith("test_")) continue;
+  const now = osloNow(), sent = new Set(Object.keys(await listJSON(s, "sent/"))), out = { evening: 0, morning: 0, bounced: 0 };
+  const all = Object.values(await listJSON(s, "booking/")).filter(b => !String(b.id).startsWith("test_"));
+  const bounces = await listJSON(s, "bounce/");
+  /* catch bounces for clients who left the page before the done screen could ask */
+  const recent = all.filter(b => !isBounced(bounces, b) && b.day >= now.day && Date.now() - (b.at || 0) < 2 * 864e5 && sent.has(b.id + "_confirm"));
+  if (recent.length) {
+    const gone = await bouncedSince(Math.min(...recent.map(b => b.at || Date.now())));
+    for (const b of recent) if (gone.has(b.email)) { await flagBounce(s, b); bounces[b.id] = { email: b.email }; out.bounced++; }
+  }
+  for (const b of all) {
+    if (isBounced(bounces, b)) continue;
     const when = noDate(b.day, b.start);
     if (now.mins >= 20 * 60 && dayDiff(now.day, b.day) === 1 && !sent.has(b.id + "_remind") && Date.now() - (b.at || 0) >= 30 * 60e3) {
       const id = await sendMail(b.email, "Påminnelse: timen din i morgen", `yoo! Påminnelse om timen din i morgen, ${when}, hos Vanuk (vl.blendz).\n\nAdresse: ${ADDRESS}\n\nPasser det ikke lenger, kan du endre eller avbestille med knappen under, eller sende meg en DM på Instagram @vl.blendz.`, [CHANGE(b), MAP_BTN]);
@@ -407,9 +476,9 @@ async function admin(s, req, path, body) {
   if (!key || req.headers.get("x-admin-key") !== key) return bad("Wrong owner key.", 401);
   const [, , what] = path.split("/"); // admin/<what>
   if (what === "data" && req.method === "GET") {
-    const [bookings, sent, clients, unsub, cal, busy, stats] = await Promise.all([listJSON(s, "booking/"), listJSON(s, "sent/"), listJSON(s, "client/"), listJSON(s, "unsub/"), listJSON(s, "cal/"), s.get("meta/busy", { type: "json" }), listJSON(s, "stats/")]);
+    const [bounce, bookings, sent, clients, unsub, cal, busy, stats] = await Promise.all([listJSON(s, "bounce/"), listJSON(s, "booking/"), listJSON(s, "sent/"), listJSON(s, "client/"), listJSON(s, "unsub/"), listJSON(s, "cal/"), s.get("meta/busy", { type: "json" }), listJSON(s, "stats/")]);
     for (const b of Object.values(bookings)) { b.link = manageLink(b); if (b.svc === "content") b.freeLink = freeLink(b); delete b.token; delete b.freeOf; }
-    return json({ bookings: Object.values(bookings), sent, clients, unsub, cal, busy, stats, today: osloNow().day, mail: await mailOn(), gcal: ((await s.get("meta/gcal", { type: "json" })) || {}).client_email || "" });
+    return json({ bookings: Object.values(bookings), bounce, sent, clients, unsub, cal, busy, stats, today: osloNow().day, mail: await mailOn(), gcal: ((await s.get("meta/gcal", { type: "json" })) || {}).client_email || "" });
   }
   if (req.method !== "POST") return bad("Use POST.", 405);
   const okKey = v => typeof v === "string" && /^[A-Za-z0-9_\-]{1,160}$/.test(v);
@@ -492,6 +561,7 @@ async function admin(s, req, path, body) {
       let n = 0;
       for (const b of Object.values(all)) if (b.day < cut) { await s.delete("booking/" + b.id); for (const k of Object.keys(sent)) if (k.startsWith(b.id + "_")) await s.delete("sent/" + k); n++; }
       for (const [k, c] of Object.entries(clients)) { const last = Object.values(c.visits || {}).sort().pop() || c.firstDay || ""; if (!last || last < cut) { if (c.first === "before" && !last && (c.at === undefined || c.at > Date.now() - 183 * 864e5)) continue; await s.delete("client/" + k); n++; } }
+      for (const [k, v] of Object.entries(await listJSON(s, "bounce/"))) if (!all[k] || all[k].day < cut) await s.delete("bounce/" + k);
       for (const [k, v] of Object.entries(await listJSON(s, "resend/"))) if (!v.at || v.at < Date.now() - 864e5) await s.delete("resend/" + k);
       return json({ ok: true, removed: n, before: cut });
     }
@@ -538,6 +608,8 @@ export default async (req) => {
     if (path === "mine" && req.method === "GET") return await mine(s, url);
     if (path === "free" && req.method === "GET") return await freeInfo(s, url);
     if (path === "checkemail" && req.method === "GET") { const e = clip(url.searchParams.get("e"), 120).toLowerCase(); return json({ ok: emailOk(e) && await domainOk(e) }); }
+    if (path === "delivery" && req.method === "GET") return await delivery(s, url);
+    if (path === "fixemail" && req.method === "POST") return await fixEmail(s, body);
     if (path === "book" && req.method === "POST") return await book(s, body);
     if (path === "cancel" && req.method === "POST") return await cancel(s, body);
     if (path === "ics" && req.method === "GET") return await icsFile(s, url);
