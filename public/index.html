@@ -203,6 +203,13 @@ footer{background:var(--shop);color:#cdd8ea;font-size:14px}
 footer .wrap{display:flex;flex-wrap:wrap;justify-content:space-between;gap:10px}
 @media(max-width:900px){main .wrap{grid-template-columns:minmax(0,1fr)}.ticket{position:static}}
 @media(max-width:600px){.pop{margin-inline:14px}.pole{display:none}.hero .wrap{grid-template-columns:minmax(0,1fr)!important}.hours .xmas{white-space:normal}.grid{grid-template-columns:repeat(3,minmax(0,1fr))!important;gap:8px}.grid figcaption{font-size:13px;left:6px;bottom:6px;padding:4px 8px}.days{grid-template-columns:repeat(4,minmax(0,1fr))!important}.day .n{font-size:24px}#addC{grid-template-columns:minmax(0,1fr)!important}.stack thead{display:none}.stack tr{display:grid;padding-block:8px;border-bottom:1px solid var(--line)}.stack td{display:flex;justify-content:space-between;gap:12px;border:0;padding:4px 14px}.stack td::before{content:attr(data-l);color:var(--mute)}.days{grid-template-columns:repeat(3,minmax(0,1fr))}.grid{grid-template-columns:repeat(2,minmax(0,1fr))}.finder{grid-template-columns:minmax(0,1fr)}.hero .wrap{grid-template-columns:minmax(0,1fr) auto;gap:12px}.pole{width:54px;height:150px}.days{grid-template-columns:repeat(2,minmax(0,1fr))}.fields{grid-template-columns:minmax(0,1fr)}.info{grid-template-columns:minmax(0,1fr);gap:18px}.bk{grid-template-columns:minmax(0,1fr)}nav .tl{display:none}}
+.hero .meta{font-size:16px;color:#c9d6ea;margin:10px 0 0}
+.hero .mon{display:inline-block;background:#f5b400;color:#111;font-weight:700;font-size:15px;padding:6px 14px;border-radius:999px;margin:14px 0 0}
+.hero .grid{margin-top:18px;gap:10px;max-width:560px}.hero .grid figure{aspect-ratio:1;border-radius:12px}.hero .grid figcaption{display:none}
+.pole,.wave{display:none}
+.slot:not(:disabled):not([aria-pressed=true]){background:light-dark(#f1fbf5,#0f2a1d);border-color:light-dark(#bfe5cf,#1f5a3c);color:light-dark(#0f5c37,#7fe0ad)}
+.slot[aria-pressed=true],#confirm:not(:disabled){box-shadow:0 8px 20px rgba(216,38,45,.35)}
+.lim{background:#f5b400!important;color:#111!important}
 </style>
 </head>
 <body>
@@ -210,7 +217,7 @@ footer .wrap{display:flex;flex-wrap:wrap;justify-content:space-between;gap:10px}
 <pattern id="pst" width="14" height="28" patternUnits="userSpaceOnUse" patternTransform="skewY(-30)"><rect width="14" height="28" fill="#fff"/><rect y="0" width="14" height="9" fill="#d8262d"/><rect y="14" width="14" height="5" fill="#2a5db0"/></pattern>
 </defs></svg>
 
-<div class="promo"><div class="wrap"><p><b>NB:</b> these are back-to-biz prices, so the next 3 months are gonna be a lot of freebies and goods. Follow so you don't miss them:</p><div class="soc"><a href="https://www.instagram.com/vl.blendz/"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="5" fill="none" stroke="currentColor" stroke-width="2"/><circle cx="12" cy="12" r="4" fill="none" stroke="currentColor" stroke-width="2"/><circle cx="17.3" cy="6.7" r="1.3" fill="currentColor"/></svg>Instagram</a><a href="https://www.tiktok.com/@vl.blendz"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M14 3v11.5a3.5 3.5 0 1 1-3-3.46V8.1A6.5 6.5 0 1 0 17 14.5V9.3a7 7 0 0 0 4 1.2V7.4A4 4 0 0 1 17 3z" fill="currentColor"/></svg>TikTok</a></div></div></div>
+
 <nav><div class="wrap">
   <a class="brand" href="/" aria-label="VL.Blendz home" style="color:inherit;text-decoration:none"><svg viewBox="0 0 14 30" aria-hidden="true"><rect x="2" y="3" width="10" height="24" rx="2" fill="url(#pst)"/><rect x="0" y="0" width="14" height="4" rx="2" fill="#c9d3e2"/><rect x="0" y="26" width="14" height="4" rx="2" fill="#c9d3e2"/></svg>VL.Blendz</a>
   <div class="links"><a class="tl" href="https://www.instagram.com/vl.blendz/">Instagram</a><a class="tl" href="https://www.tiktok.com/@vl.blendz">TikTok</a><a class="cta" href="https://ig.me/m/vl.blendz">Business &amp; collabs</a></div>
@@ -219,10 +226,10 @@ footer .wrap{display:flex;flex-wrap:wrap;justify-content:space-between;gap:10px}
 <header class="pub hero band" style="padding-bottom:0">
   <div class="wrap">
     <div style="padding-bottom:clamp(24px,4vw,44px)">
-      <h1>Book your fresh cut</h1>
-      <p>Pick a service, choose a time, and you're in the chair. Booking takes under a minute.</p>
-      <div class="hours"><span><b>📍 Jåttå / Hinna</b> Stavanger</span><span><b>Mon–Thu</b> 12:00–16:00</span><span><b>Fri–Sat</b> 12:00–18:00</span><span><b>Sun</b> Closed</span><span class="xmas">Christmas special: free fresh-up before the 24th</span></div>
-      <p class="only"><b>ONLY NOW</b> fri-sat is reserved for content cuts, in desperate surgical work send me a message at <a href="sms:+4740853508">+47&nbsp;40853508</a> lol</p>
+      <h1>Book your cut</h1>
+      <p class="meta">📍 Jåttå / Hinna, Stavanger<br>Mon–Thu 12–16 · Fri–Sat 12–18 (content cuts)</p>
+      <p class="mon">🥤 Every cut comes with a white Monster · 3rd cut free</p>
+      <div class="grid" id="grid"></div><div id="tabs" hidden></div>
     </div>
     <svg class="pole" viewBox="0 0 92 230" aria-hidden="true">
       <defs>
@@ -242,12 +249,7 @@ footer .wrap{display:flex;flex-wrap:wrap;justify-content:space-between;gap:10px}
 </header>
 <svg class="pub wave" viewBox="0 0 1200 28" preserveAspectRatio="none" aria-hidden="true"><path d="M0 28 C300 0 900 0 1200 28Z"/></svg>
 
-<section class="pub band gal" id="work">
-  <div class="wrap">
-    <div class="ghead"><div><h2>Recent work</h2><p class="hint" style="margin:4px 0 0">Fresh from the chair. Have a look, then book below.</p></div><div class="tabs" role="tablist" id="tabs"></div></div>
-    <div class="grid" id="grid"></div>
-  </div>
-</section>
+
 
 <main class="pub band" id="book" style="padding-top:8px">
   <div class="wrap">
@@ -256,25 +258,23 @@ footer .wrap{display:flex;flex-wrap:wrap;justify-content:space-between;gap:10px}
       <div id="mine"></div>
 
       <section class="step">
-        <h2><span class="num">1</span>Choose a service</h2>
+        <h2><span class="num">1</span>Service</h2>
         <div class="svc" id="svc"></div>
       </section>
 
       <section class="step">
-        <h2><span class="num">2</span>Pick a day</h2>
+        <h2><span class="num">2</span>Time</h2>
         <div class="days" id="days"></div>
       </section>
 
-      <section class="step">
-        <h2><span class="num">3</span>Pick a time</h2>
+      <section class="step" style="margin-top:-8px">
         <p class="hint" id="slotHint">Times shown are start times.</p>
-        <p class="hint" style="margin-top:-6px">📍 Jåttå / Hinna, Stavanger. Exact address in your confirmation.</p>
         <div class="slots" id="slots"></div>
-        <div class="legend"><span><i style="background:var(--bg);border:1.5px solid var(--line)"></i>Free</span><span><i style="background:var(--red)"></i>Your pick</span><span><i style="background:var(--card)"></i>Taken</span></div>
+        <p class="hint" style="margin-top:10px">📍 Exact address comes in your confirmation.</p>
       </section>
 
       <section class="step">
-        <h2><span class="num">4</span>Your details</h2>
+        <h2><span class="num">3</span>You</h2>
         <form id="form" class="fields" novalidate>
           <div><label for="name">Name</label><input id="name" autocomplete="name" placeholder="Jordan Lee" required></div>
           <div><label for="email">Email (for your confirmation and reminders)</label><input id="email" type="email" inputmode="email" autocomplete="email" placeholder="navn@gmail.com" required><p class="fix" id="emailFix" hidden></p></div>
@@ -288,7 +288,7 @@ footer .wrap{display:flex;flex-wrap:wrap;justify-content:space-between;gap:10px}
               <div id="parentRow" hidden style="gap:8px;margin-top:6px"><div><label for="pName">Parent's name</label><input id="pName" autocomplete="off"></div><div><label for="pPhone">Parent's phone</label><input id="pPhone" type="tel" inputmode="tel" placeholder="+47 ..."></div><p class="hint" style="margin:0">I may call to check before filming.</p></div>
             </div>
             <label class="chk"><input type="checkbox" id="tFollow"><span>Optional: send me follow-up emails from VL.Blendz, like Christmas offers. Every email has an unsubscribe button.</span></label>
-            <label class="chk first"><input type="checkbox" id="tFirst"><span><b>First time at VL.Blendz?</b> Tick this and see what you get.</span></label>
+            <label class="chk first" hidden><input type="checkbox" id="tFirst"><span><b>First time at VL.Blendz?</b> Tick this and see what you get.</span></label>
           </div>
         </form>
         <details class="terms" id="terms">
@@ -300,7 +300,7 @@ footer .wrap{display:flex;flex-wrap:wrap;justify-content:space-between;gap:10px}
               <li>Pay in the chair after your cut. Prices are the ones shown when you booked.</li>
               <li>Cancel or move your booking on this page any time before your slot. If you can't make it, please cancel so someone else can have the time.</li>
               <li>Running late? Your chair is held for 15 minutes. After that the slot may go to someone else.</li>
-              <li>First-visit white Monster: one per person, checked by email address. Every 3rd cut is free.</li>
+              <li>Every cut comes with a white Monster. Every 3rd cut is free.</li>
               <li>Content cut: limited spots. The free fresh-up must be used before 24 December.</li>
             </ul>
             <h4>Filming (content cuts only)</h4>
@@ -310,7 +310,7 @@ footer .wrap{display:flex;flex-wrap:wrap;justify-content:space-between;gap:10px}
             <h4>Your information</h4>
             <ul>
               <li><b>What:</b> your name, email address, booking details and the note you write. For content cuts under 18, also a parent's name and phone.</li>
-              <li><b>Why:</b> to manage your booking, email you about it, check first-visit offers and free cuts, and, if you said yes, send you follow-ups until you unsubscribe.</li>
+              <li><b>Why:</b> to manage your booking, email you about it, keep track of free cuts, and, if you said yes, send you follow-ups until you unsubscribe.</li>
               <li><b>Where:</b> stored on this website (hosted by Netlify), in my Google Calendar, and emails are sent from my Gmail. It is never sold or shared for anyone else's marketing. This site has no cookies or tracking. Your browser saves your booking link on your device so you can see or change your booking later.</li>
               <li><b>How long:</b> deleted 6 months after your last visit, or sooner if you ask.</li>
               <li><b>Your rights:</b> you can ask to see, correct or delete your information, or withdraw consent, at any time.</li>
@@ -355,7 +355,7 @@ footer .wrap{display:flex;flex-wrap:wrap;justify-content:space-between;gap:10px}
     <h2 style="margin-top:40px">All bookings</h2>
     <div class="blist" id="blist"></div>
     <h2 style="margin-top:40px">Client log</h2>
-    <p class="hint" style="margin:0">Every client is logged automatically by email address when they book. Every 3rd cut is free, and the free first-visit Monster only goes to new emails. Add clients from before the site with how many cuts they've had.</p>
+    <p class="hint" style="margin:0">Every client is logged automatically by email address when they book. Every 3rd cut is free, Every cut comes with a white Monster (shown on the site). Add clients from before the site with how many cuts they've had.</p>
     <form id="addC" class="finder" style="grid-template-columns:repeat(4,minmax(0,200px));align-items:end">
       <div><label for="cName">Name</label><input id="cName" autocomplete="off"></div>
       <div><label for="cPhone">Email</label><input id="cPhone" type="email" autocomplete="off"></div>
@@ -370,22 +370,15 @@ footer .wrap{display:flex;flex-wrap:wrap;justify-content:space-between;gap:10px}
 
 
 
-<section class="pub band" id="about">
-  <div class="wrap info">
-    <div><h3>Opening hours</h3><p>Haircuts Monday to Thursday, 12–16. Content cuts Friday and Saturday, 12–18 (book this week or next). Closed Sundays.</p></div>
-    <div><h3>Running late?</h3><p>I'll hold your chair for 15 minutes. After that the slot may go to a walk-in.</p></div>
-    <div><h3>Change of plans</h3><p>Cancel or move your booking right here, any time before your slot. Lost the email? <a href="#find">Get your link again</a>.</p></div>
-    <div><h3>Where</h3><p>Jåttå / Hinna, Stavanger. You get the exact address in your confirmation when you book.</p></div>
-  </div>
-</section>
 
-<footer class="band" style="padding-block:22px"><div class="wrap"><span>VL.Blendz · Jåttå / Hinna · Mon–Thu 12–16 · Fri–Sat 12–18 · Sun closed · <a href="#find" style="color:inherit">Find my booking</a></span><span class="soc"><a href="https://www.instagram.com/vl.blendz/">Instagram @vl.blendz</a><a href="https://www.tiktok.com/@vl.blendz">TikTok @vl.blendz</a></span></div></footer>
+
+<footer class="band" style="padding-block:22px"><div class="wrap"><span>Running late? Chair held 15 min · <a href="#find" style="color:inherit">Find / change my booking</a></span><span class="soc"><a href="https://www.instagram.com/vl.blendz/">Instagram</a><a href="https://www.tiktok.com/@vl.blendz">TikTok</a><a href="https://ig.me/m/vl.blendz">Business &amp; collabs</a></span></div></footer>
 
 <script>
 {
 const SERVICES=[
-  {id:'cut',name:'Haircut',mins:45,price:150,desc:'Fade or taper, finished clean. Need anything done on top? Tell me in the note below.'},
-  {id:'content',name:'Content cut',mins:120,price:200,limited:true,desc:'Record content with me while I cut. Includes a FREE fresh-up ANYTIME before Christmas (24th).'},
+  {id:'cut',name:'Haircut',mins:45,price:150,desc:'Fresh cut + a cold white Monster 🥤'},
+  {id:'content',name:'Content cut',mins:120,price:200,limited:true,desc:'Haircut while I film content, + a white Monster 🥤. 🎁 Bonus: a free fresh-up before Christmas.'},
   {id:'fresh',name:'Free Christmas fresh-up',mins:45,price:0,hidden:true,desc:'Included with your content cut. Pick any day before 24 December.'}
 ];
 const STEP=45,OPEN=12*60,CLOSE=16*60;
@@ -442,7 +435,7 @@ function startsFor(day,mins){const out=[],busy=busyFor(day),g=gridOf(st.svc),c=s
 function freeCount(day){return startsFor(day,svcOf(st.svc).mins).filter(s=>s.ok).length}
 
 function renderSvc(){$('#svc').innerHTML=SERVICES.filter(s=>freshMode()?s.id==='fresh':!s.hidden).map(s=>`<button type="button" class="opt" data-svc="${s.id}" aria-pressed="${s.id===st.svc}"><div class="t"><span class="nm">${s.name}${s.limited?' <em class="lim">LIMITED</em>':''}</span><span>${s.price?s.price+' kr,-':'FREE'}</span></div><div class="dur">≈ ${s.mins>=60?s.mins/60+' hrs':s.mins+' min'}</div><div class="d">${s.desc}</div></button>`).join('')}
-function renderDays(){$('#days').innerHTML=dayList().map(d=>{const x=parseYmd(d),f=freeCount(d);return `<button type="button" class="opt day" data-day="${d}" aria-pressed="${d===st.day}"><div class="w">${WD[x.getDay()]}</div><div class="n">${x.getDate()}</div><div class="m">${MO[x.getMonth()]}</div><div class="f ${f?'':'none'}">${f?f+' free':'Full'}</div></button>`}).join('')}
+function renderDays(){$('#days').innerHTML=dayList().map(d=>{const x=parseYmd(d),f=freeCount(d);return `<button type="button" class="opt day" data-day="${d}" aria-pressed="${d===st.day}"><div class="w">${WD[x.getDay()]}</div><div class="n">${x.getDate()}</div><div class="m">${MO[x.getMonth()]}</div><div class="f ${f?'':'none'}">${f?f+' left':'Full'}</div></button>`}).join('')}
 function renderSlots(){
   if(!st.day){$('#slots').innerHTML='';$('#slotHint').textContent='Choose a day to see open times.';return}
   const s=startsFor(st.day,svcOf(st.svc).mins).filter(x=>st.svc!=='content'||x.ok);

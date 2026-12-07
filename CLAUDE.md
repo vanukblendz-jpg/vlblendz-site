@@ -16,7 +16,7 @@ Read this first in every new session. Keep it up to date when something changes.
 - Haircut: 45 min, 150 kr, Mon–Thu, starts every 45 min from 12:00.
 - Content cut: 120 min, 200 kr, Fri–Sat 12:00–18:00 (starts 12, 14, 16), bookable only this week and next week. Comes with a FREE Christmas fresh-up (45 min, any day before Dec 24), booked through a personal link in the confirmation email. Customers mistake it for a free cut: always say it is a paid 200 kr haircut while he films content, and the free fresh-up is the bonus.
 - Running late: chair held 15 minutes.
-- First visit: free white Monster. Every 3rd cut free.
+- Every cut comes with a white Monster (since 7 Dec 2026; was first visit only). Every 3rd cut free.
 - Client data deleted 6 months after last visit (do not change this).
 
 ## How it works
@@ -30,8 +30,8 @@ Read this first in every new session. Keep it up to date when something changes.
 - Commits: author "VL.Blendz" <vanukblendz@users.noreply.github.com>.
 
 ## Netlify credits (important)
-- Free plan: every production deploy (= every push to main) costs credits. On 3 Dec 2026 about 25 pushes used up the month's credits: production deploys are paused until the cycle resets on 2 January.
+- Every production deploy (= every push to main) costs credits. On 3 Dec 2026 about 25 pushes used up the month's credits; on 7 Dec the owner updated Netlify and deploys work again.
 - Batch changes: test locally, then push once. Never push small fixes one by one.
-- Not yet live (pushed while paused): "Undo Monster given" button and removal of the pre-Christmas finder, area-instead-of-address on the site, legal fixes (self-hosted fonts, business details in terms, optional follow-up emails, under-18 parent name+phone for content cuts, privacy line), Confirm-tap fix.
+- Site redesigned 7 Dec 2026: simple 3 steps (Service, Time, You), Monster strip + 3 photos in the hero, green free times, no info cards (late/find in footer). Example mockup in /mockup (not served).
 - Follow-up emails are opt-in: a new client who leaves the box unticked gets an unsub/ record (via "booking"), so the automation's follow-ups skip them.
 - Content cut under 18: booking stores `parent` (name, phone); shown in owner view, owner alert and calendar.
